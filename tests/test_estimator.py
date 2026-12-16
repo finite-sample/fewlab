@@ -573,6 +573,8 @@ def test_bias_and_covariance_against_every_possible_draw(excluded, with_proxy):
             study.influence, sample, labels.loc[selected[::-1]], proxy=proxy
         )
         assert result.diagnostics["unbiased"] is not excluded
+        if excluded:
+            assert result.bias_estimate is None
         results.append(
             (
                 probability,
@@ -594,3 +596,18 @@ def test_bias_and_covariance_against_every_possible_draw(excluded, with_proxy):
         assert 0 < np.linalg.norm(average - truth) <= bounds.min() + 1e-14
     else:
         np.testing.assert_allclose(average, truth, atol=1e-14)
+
+
+@pytest.mark.parametrize("perfect", [True, False])
+def test_proxy_bias_equals_change_in_correction(population, perfect):
+    study, labels, _ = population
+    sample = study.draw(study.design(BUDGET), random_state=15, fixed_size=False)
+    observed = labels.loc[sample.items]
+    proxy = labels if perfect else labels * 0.4
+    plain = study.estimate(sample, observed, proxy=proxy)
+    shrunk = study.estimate(sample, observed, proxy=proxy, alpha=0.5)
+    expected = shrunk.coefficients - plain.coefficients
+    assert shrunk.bias_estimate is not None
+    np.testing.assert_allclose(shrunk.bias_estimate, expected, atol=1e-14)
+    if perfect:
+        assert not expected.to_numpy().any()

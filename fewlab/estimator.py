@@ -189,8 +189,9 @@ class Estimate:
         fitted: `(n, q)` estimated unit-level shares `Yhat`.
         design_cov: Full `(pq, pq)` design covariance of `vec(B)`.
         bias_bound: Worst-case Frobenius norm of the bias, zero when unshrunk.
-        bias_estimate: Proxy-based point estimate of the bias, when a proxy was
-            given and shrinkage applied.
+        bias_estimate: With a proxy and full support, the change from the
+            unshrunk estimate on this draw. Its expectation is the bias of
+            the adjusted estimate. None when no comparison is available.
         diagnostics: Includes the selected variance estimator, its status, and
             `variance_ratio` when row-level model uncertainty is requested.
     """
@@ -569,7 +570,7 @@ def estimate(
     )
 
     bias_bound, bias_estimate = _bias_terms(
-        infl, alpha_all, D_s, M_arr, pos, classes, features
+        infl, alpha_all, D_s, M_arr, pos, pi_all, classes, features
     )
 
     return Estimate(
@@ -723,6 +724,7 @@ def _bias_terms(
     D_s: np.ndarray,
     M_arr: np.ndarray | None,
     pos: np.ndarray,
+    pi_all: np.ndarray,
     classes: pd.Index,
     features: pd.Index,
 ) -> tuple[float, pd.DataFrame | None]:
@@ -734,6 +736,7 @@ def _bias_terms(
         D_s: Label residuals for the labeled entities.
         M_arr: Proxy predictions for the frame, or None.
         pos: Positions of the labeled entities.
+        pi_all: Delivered inclusion probabilities for the frame.
         classes: Label class names.
         features: Feature names.
 
@@ -753,9 +756,10 @@ def _bias_terms(
     bias_bound = float(np.sum(np.abs(gap) * np.linalg.norm(infl.H, axis=0) * d_norm))
 
     bias_estimate = None
-    if M_arr is not None:
+    if M_arr is not None and not np.any((pi_all == 0) & (gap != 0)):
+        change = -gap[pos] / pi_all[pos]
         bias_estimate = pd.DataFrame(
-            infl.H @ (M_arr * (-gap)[:, None]), index=features, columns=classes
+            infl.H[:, pos] @ (D_s * change[:, None]), index=features, columns=classes
         )
     return bias_bound, bias_estimate
 
