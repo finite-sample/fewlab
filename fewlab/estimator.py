@@ -419,7 +419,8 @@ def estimate(
 
         Bhat = sum_j h_j mu_j' + sum_{j in S} (1/pi_j) h_j (a_j - mu_j)'
 
-    is used instead. It is exactly unbiased whatever the proxy says, because the
+    is used instead. With positive inclusion probabilities for all contributing
+    entities, it is exactly unbiased whatever the proxy says, because the
     proxy term is a known constant and the sampled term corrects it without
     bias. A poor proxy costs variance and never bias, so there is no risk in
     supplying one.
@@ -502,6 +503,10 @@ def estimate(
     )
 
     H = infl.H
+    # An entity with zero inclusion probability never supplies a correction,
+    # even when the requested multiplier is one.
+    unsupported = (pi_all == 0) & np.any(H != 0, axis=0)
+    alpha_all = np.where(unsupported, 0.0, alpha_all)
     H_s = H[:, pos]
 
     if proxy is not None:
@@ -578,6 +583,7 @@ def estimate(
         bias_estimate=bias_estimate,
         diagnostics={
             "n_labeled": len(sampled),
+            "n_unsupported": int(unsupported.sum()),
             "n_frame": infl.n_items,
             "max_weight": float(np.max(1.0 / pi_s)) if len(sampled) else 0.0,
             "proxy": proxy is not None,
@@ -736,7 +742,7 @@ def _bias_terms(
         estimate of it when a proxy is available.
     """
     gap = 1.0 - alpha_all
-    if np.allclose(gap, 0.0):
+    if np.all(gap == 0.0):
         return 0.0, None
 
     # ||sum_j (1-a_j) h_j d_j'||_F <= sum_j |1-a_j| ||h_j|| ||d_j||. Unit label

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Probability floors now respect the labeling budget in both PPS designs.
+  Infeasible floors raise an error. Robust allocation aligns costs by entity
+  and adapts to the units of the scores. Inspect `diagnostics["expected_cost"]`
+  for spending and `budget` for the expected number of labels.
+- Estimates report how many influential entities have zero inclusion
+  probability in `diagnostics["n_unsupported"]`. Their missing corrections
+  now count toward the bias bound and prevent a claim of unbiasedness.
+
 ## [4.0.1] - 2026-11-20
 
 ### Fixed

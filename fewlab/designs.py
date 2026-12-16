@@ -60,7 +60,7 @@ class LabelDesign:
         Returns:
             Index of the certainty core.
         """
-        return self.probabilities.index[(self.probabilities >= CERTAINTY).to_numpy()]
+        return self.probabilities[self.probabilities >= CERTAINTY].index
 
 
 def design_risk(scores: pd.Series | np.ndarray, pi: pd.Series | np.ndarray) -> float:
@@ -243,10 +243,11 @@ def poisson_pps(
     website visits, merchant transactions, surname frequencies -- that core
     absorbs most of the budget, which is the whole reason the design pays.
 
-    `lambda` is solved exactly rather than by search. Sorting the ratios
+    Without a binding floor, sorting the ratios
     descending, a proposed core leaves a tail with
     `lambda = (B - sum_core c_j) / sum_tail sqrt(b_j c_j)`. Start with an empty
     core and promote an entity only when its proposed probability exceeds one.
+    If the floor binds, solve for the multiplier with both bounds in place.
 
     Args:
         scores: Contribution scores `b_j` from `contribution_scores`.
@@ -264,9 +265,8 @@ def poisson_pps(
     Returns:
         The design, carrying its probabilities and its exact risk.
 
-    Raises:
-        ValueError: If the budget is not positive or exceeds what the
-            contributing entities can absorb.
+    A budget below the cost of the floor or above the cost of labeling all
+    contributing entities raises ValueError.
 
     Examples:
         >>> import numpy as np
@@ -279,22 +279,10 @@ def poisson_pps(
         >>> bool((design.probabilities > 0).all())
         True
     """
-    if not np.isfinite(budget) or budget <= 0:
-        raise ValueError(f"budget must be finite and positive, got {budget}")
-
     b, c = _design_inputs(scores, cost)
+    contributes = b > 0
+    budget = _check_budget(c[contributes], budget, pi_min)
     r = np.sqrt(b) / np.sqrt(c)
-    contributes = r > 0
-    max_spend = float(c[contributes].sum())
-    if budget > max_spend and not np.isclose(
-        budget, max_spend, rtol=8 * np.finfo(float).eps, atol=0
-    ):
-        raise ValueError(
-            f"budget {budget} exceeds the cost {max_spend} of labeling every "
-            f"entity that contributes to the estimand; nothing is left to buy"
-        )
-
-    budget = min(budget, max_spend)
     pi = np.zeros_like(r)
     idx = np.flatnonzero(contributes)
     order = idx[np.argsort(-r[idx], kind="stable")]
@@ -312,8 +300,8 @@ def poisson_pps(
         pi[position] = 1.0
         spent += c_sorted[k]
 
-    if pi_min > 0:
-        pi[contributes] = np.maximum(pi[contributes], pi_min)
+    if pi_min > 0 and np.any(pi[idx] < pi_min):
+        pi[idx] = _bounded_allocation(b[idx], c[idx], budget, pi_min)
 
     probabilities = pd.Series(pi, index=scores.index, name="pi")
     n_certain = int((pi >= CERTAINTY).sum())
@@ -329,6 +317,7 @@ def poisson_pps(
             if contributes.any()
             else 0.0,
             "pi_min": pi_min,
+            "expected_cost": float(c @ pi),
         },
     )
 
@@ -489,60 +478,53 @@ def simple_random(scores: pd.Series, budget: int) -> LabelDesign:
     )
 
 
-def _hinge_optimum(
-    w: np.ndarray, c: np.ndarray, lam: float, tau: float, pi_min: float
+def _check_budget(costs: np.ndarray, budget: float, pi_min: float) -> float:
+    """Check the feasible spending range for positive-score entities."""
+    if not np.isfinite(budget) or budget <= 0:
+        raise ValueError(f"budget must be finite and positive, got {budget}")
+    if not 0 <= pi_min <= 1:
+        raise ValueError("pi_min must be in [0, 1]")
+    maximum = float(costs.sum())
+    minimum = pi_min * maximum
+    tol = 8 * np.finfo(float).eps
+    if budget > maximum and not np.isclose(budget, maximum, rtol=tol, atol=0):
+        raise ValueError(
+            f"budget {budget} exceeds the cost {maximum} of labeling all contributors"
+        )
+    if budget < minimum and not np.isclose(budget, minimum, rtol=tol, atol=0):
+        raise ValueError(
+            f"pi_min requires spending at least {minimum}, above budget {budget}"
+        )
+    return min(maximum, max(minimum, budget))
+
+
+def _bounded_allocation(
+    w: np.ndarray, c: np.ndarray, budget: float, pi_min: float, tau: float = 0.0
 ) -> np.ndarray:
-    """Minimize the per-entity Lagrangian of the robust program.
+    """Allocate by square root of score over cost with both bounds active.
 
-    For fixed `tau` and multiplier `lam` the program separates, and entity `j`
-    solves `min_p (w_j/p - w_j - tau)_+ + lam c_j p`. The hinge turns off at
-    `s_j = w_j / (w_j + tau)`, above which the objective only increases, so the
-    optimum is either `s_j` or the stationary point `sqrt(w_j / (lam c_j))` of
-    the active branch, whichever value is smaller.
-
-    Args:
-        w: Label-free contributions `h_j' W h_j`.
-        c: Per-entity costs.
-        lam: Budget multiplier.
-        tau: Epigraph variable.
-        pi_min: Lower clip.
-
-    Returns:
-        The minimizing probabilities.
+    The robust objective stops rewarding an entity at w / (w + tau).
+    For fixed tau, spending is monotone in the common multiplier. Searching
+    its logarithm keeps the bracket independent of the units of the scores.
     """
-    safe = w / (w + tau) if tau > 0 else np.ones_like(w)
-    interior = np.sqrt(w / (lam * c))
-    pi = np.minimum(interior, safe)
-    active = interior < safe
-    value_interior = 2.0 * np.sqrt(w * lam * c) - w - tau
-    value_safe = lam * c * safe
-    pi = np.where(active & (value_safe <= value_interior), safe, pi)
-    return np.clip(pi, pi_min, 1.0)
-
-
-def _budget_solve(
-    w: np.ndarray, c: np.ndarray, tau: float, budget: float, pi_min: float
-) -> np.ndarray:
-    """Find the multiplier that exhausts the budget at a given `tau`.
-
-    Args:
-        w: Label-free contributions.
-        c: Per-entity costs.
-        tau: Epigraph variable.
-        budget: Total budget.
-        pi_min: Lower clip.
-
-    Returns:
-        Probabilities spending the budget.
-    """
-    lo, hi = 1e-12, 1e12
-    for _ in range(200):
-        lam = float(np.sqrt(lo * hi))
-        if float((c * _hinge_optimum(w, c, lam, tau, pi_min)).sum()) > budget:
-            lo = lam
+    upper = np.maximum(w / (w + tau), pi_min) if tau else np.ones_like(w)
+    if c @ upper <= budget:
+        return upper
+    if budget <= pi_min * c.sum():
+        return np.full_like(w, pi_min)
+    log_ratio = 0.5 * (np.log(w) - np.log(c))
+    lo = np.log(budget / c.sum()) - log_ratio.max()
+    hi = -log_ratio.min()
+    for _ in range(64):
+        mid = (lo + hi) / 2
+        if mid in (lo, hi):
+            break
+        pi = np.clip(np.exp(np.minimum(log_ratio + mid, 0)), pi_min, upper)
+        if c @ pi > budget:
+            hi = mid
         else:
-            hi = lam
-    return _hinge_optimum(w, c, hi, tau, pi_min)
+            lo = mid
+    return np.clip(np.exp(np.minimum(log_ratio + lo, 0)), pi_min, upper)
 
 
 def robust_pps(
@@ -587,7 +569,8 @@ def robust_pps(
         prevalence: Upper bound `alpha` on the fraction of entities carrying the
             trait, in `(0, 1]`.
         cost: Per-entity labeling cost, or None for uniform.
-        pi_min: Lower clip. Unlike `poisson_pps`, a small positive floor is the
+        pi_min: Floor for positive scores. Zero scores receive zero.
+            Unlike `poisson_pps`, a small positive floor is the
             default here, because the worst-case objective is flat in entities
             the adversary will not choose and so nothing else keeps their
             probabilities away from zero.
@@ -613,24 +596,20 @@ def robust_pps(
     """
     if not 0 < prevalence <= 1:
         raise ValueError(f"prevalence must be in (0, 1], got {prevalence}")
-    if budget <= 0:
-        raise ValueError(f"budget must be positive, got {budget}")
-
-    w = np.maximum(scores.to_numpy(dtype=float), 0.0)
-    c = (
-        np.ones_like(w)
-        if cost is None
-        else np.broadcast_to(np.asarray(cost, dtype=float), w.shape).astype(float)
-    )
-    m = int((w > 0).sum())
-    n_positive = max(1, int(np.ceil(prevalence * m)))
+    scores_array, costs = _design_inputs(scores, cost)
+    active = scores_array > 0
+    w, c = scores_array[active], costs[active]
+    budget = _check_budget(c, budget, pi_min)
+    n_positive = int(np.ceil(prevalence * len(w)))
 
     def worst_case(tau: float) -> tuple[float, np.ndarray]:
-        pi = _budget_solve(w, c, tau, budget, pi_min)
+        pi = _bounded_allocation(w, c, budget, pi_min, tau)
         t = np.where(pi > 0, w / np.maximum(pi, 1e-300) - w, np.inf)
         return n_positive * tau + float(np.maximum(t - tau, 0.0).sum()), pi
 
-    lo, hi = 0.0, float(w.max() / max(pi_min, 1e-6)) if w.size else 1.0
+    # Uniform probabilities give a feasible upper bound on the optimal
+    # average of the largest losses, hence also on the last of those losses.
+    lo, hi = 0.0, float(w.max() * (c.sum() / budget - 1))
     for _ in range(120):
         a = lo + 0.382 * (hi - lo)
         b = lo + 0.618 * (hi - lo)
@@ -641,7 +620,8 @@ def robust_pps(
     tau = 0.5 * (lo + hi)
     _, pi = worst_case(tau)
 
-    probabilities = pd.Series(pi, index=scores.index, name="pi")
+    probabilities = pd.Series(0.0, index=scores.index, name="pi")
+    probabilities.loc[active] = pi
     t = np.where(pi > 0, w / np.maximum(pi, 1e-300) - w, 0.0)
     return LabelDesign(
         probabilities=probabilities,
@@ -649,6 +629,7 @@ def robust_pps(
         risk=design_risk(scores, probabilities),
         method="robust_pps",
         diagnostics={
+            "expected_cost": float(c @ pi),
             "prevalence": prevalence,
             "n_positive": n_positive,
             "tau": tau,
