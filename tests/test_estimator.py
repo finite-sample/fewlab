@@ -544,3 +544,70 @@ def test_an_unknown_variance_estimator_is_refused(population) -> None:
     sample = study.draw(study.design(BUDGET), random_state=22, fixed_size=False)
     with pytest.raises(ValueError, match="variance must be one of"):
         estimate(study.influence, sample, labels.loc[sample.items], variance="syg")
+
+
+@pytest.mark.parametrize("excluded", [True, False])
+@pytest.mark.parametrize("with_proxy", [True, False])
+def test_bias_and_covariance_against_every_possible_draw(excluded, with_proxy):
+    from itertools import product
+
+    from fewlab import LabelSample
+
+    items = pd.Index(list("abcd"))
+    x = pd.DataFrame({"a": [1.0, 2.0, 1.0, 2.0], "b": [0.0, 1.0, 3.0, 4.0]})
+    labels = pd.DataFrame(
+        {"u": [0.0, 1.0, 1.0, 0.0], "v": [1.0, 0.0, 0.0, 1.0]}, index=items
+    )
+    proxy = labels * 0.3 + 0.1 if with_proxy else None
+    study = Study(pd.DataFrame(np.eye(4), columns=items), x)
+    truth = np.linalg.lstsq(x, labels, rcond=None)[0].T.ravel()
+    pi = pd.Series([1.0, 0.2, 0.45, 0.0 if excluded else 0.9], index=items)
+    results = []
+    for draw in product([False, True], repeat=4):
+        probability = np.prod(np.where(draw, pi, 1 - pi))
+        if probability == 0:
+            continue
+        selected = items[list(draw)]
+        sample = LabelSample(selected, pi, "manual+poisson")
+        result = estimate(
+            study.influence, sample, labels.loc[selected[::-1]], proxy=proxy
+        )
+        assert result.diagnostics["unbiased"] is not excluded
+        if excluded:
+            assert result.bias_estimate is None
+        results.append(
+            (
+                probability,
+                result.coefficients.to_numpy().T.ravel(),
+                result.design_cov,
+                result.bias_bound,
+            )
+        )
+    weights, coefficients, covariances, bounds = map(
+        np.array, zip(*results, strict=True)
+    )
+    average = weights @ coefficients
+    centered = coefficients - average
+    actual = centered.T @ np.diag(weights) @ centered
+    np.testing.assert_allclose(
+        np.average(covariances, axis=0, weights=weights), actual, atol=1e-14
+    )
+    if excluded:
+        assert 0 < np.linalg.norm(average - truth) <= bounds.min() + 1e-14
+    else:
+        np.testing.assert_allclose(average, truth, atol=1e-14)
+
+
+@pytest.mark.parametrize("perfect", [True, False])
+def test_proxy_bias_equals_change_in_correction(population, perfect):
+    study, labels, _ = population
+    sample = study.draw(study.design(BUDGET), random_state=15, fixed_size=False)
+    observed = labels.loc[sample.items]
+    proxy = labels if perfect else labels * 0.4
+    plain = study.estimate(sample, observed, proxy=proxy)
+    shrunk = study.estimate(sample, observed, proxy=proxy, alpha=0.5)
+    expected = shrunk.coefficients - plain.coefficients
+    assert shrunk.bias_estimate is not None
+    np.testing.assert_allclose(shrunk.bias_estimate, expected, atol=1e-14)
+    if perfect:
+        assert not expected.to_numpy().any()

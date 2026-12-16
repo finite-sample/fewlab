@@ -189,8 +189,9 @@ class Estimate:
         fitted: `(n, q)` estimated unit-level shares `Yhat`.
         design_cov: Full `(pq, pq)` design covariance of `vec(B)`.
         bias_bound: Worst-case Frobenius norm of the bias, zero when unshrunk.
-        bias_estimate: Proxy-based point estimate of the bias, when a proxy was
-            given and shrinkage applied.
+        bias_estimate: With a proxy and full support, the change from the
+            unshrunk estimate on this draw. Its expectation is the bias of
+            the adjusted estimate. None when no comparison is available.
         diagnostics: Includes the selected variance estimator, its status, and
             `variance_ratio` when row-level model uncertainty is requested.
     """
@@ -419,7 +420,8 @@ def estimate(
 
         Bhat = sum_j h_j mu_j' + sum_{j in S} (1/pi_j) h_j (a_j - mu_j)'
 
-    is used instead. It is exactly unbiased whatever the proxy says, because the
+    is used instead. With positive inclusion probabilities for all contributing
+    entities, it is exactly unbiased whatever the proxy says, because the
     proxy term is a known constant and the sampled term corrects it without
     bias. A poor proxy costs variance and never bias, so there is no risk in
     supplying one.
@@ -502,6 +504,10 @@ def estimate(
     )
 
     H = infl.H
+    # An entity with zero inclusion probability never supplies a correction,
+    # even when the requested multiplier is one.
+    unsupported = (pi_all == 0) & np.any(H != 0, axis=0)
+    alpha_all = np.where(unsupported, 0.0, alpha_all)
     H_s = H[:, pos]
 
     if proxy is not None:
@@ -564,7 +570,7 @@ def estimate(
     )
 
     bias_bound, bias_estimate = _bias_terms(
-        infl, alpha_all, D_s, M_arr, pos, classes, features
+        infl, alpha_all, D_s, M_arr, pos, pi_all, classes, features
     )
 
     return Estimate(
@@ -578,6 +584,7 @@ def estimate(
         bias_estimate=bias_estimate,
         diagnostics={
             "n_labeled": len(sampled),
+            "n_unsupported": int(unsupported.sum()),
             "n_frame": infl.n_items,
             "max_weight": float(np.max(1.0 / pi_s)) if len(sampled) else 0.0,
             "proxy": proxy is not None,
@@ -717,6 +724,7 @@ def _bias_terms(
     D_s: np.ndarray,
     M_arr: np.ndarray | None,
     pos: np.ndarray,
+    pi_all: np.ndarray,
     classes: pd.Index,
     features: pd.Index,
 ) -> tuple[float, pd.DataFrame | None]:
@@ -728,6 +736,7 @@ def _bias_terms(
         D_s: Label residuals for the labeled entities.
         M_arr: Proxy predictions for the frame, or None.
         pos: Positions of the labeled entities.
+        pi_all: Delivered inclusion probabilities for the frame.
         classes: Label class names.
         features: Feature names.
 
@@ -736,7 +745,7 @@ def _bias_terms(
         estimate of it when a proxy is available.
     """
     gap = 1.0 - alpha_all
-    if np.allclose(gap, 0.0):
+    if np.all(gap == 0.0):
         return 0.0, None
 
     # ||sum_j (1-a_j) h_j d_j'||_F <= sum_j |1-a_j| ||h_j|| ||d_j||. Unit label
@@ -747,9 +756,10 @@ def _bias_terms(
     bias_bound = float(np.sum(np.abs(gap) * np.linalg.norm(infl.H, axis=0) * d_norm))
 
     bias_estimate = None
-    if M_arr is not None:
+    if M_arr is not None and not np.any((pi_all == 0) & (gap != 0)):
+        change = -gap[pos] / pi_all[pos]
         bias_estimate = pd.DataFrame(
-            infl.H @ (M_arr * (-gap)[:, None]), index=features, columns=classes
+            infl.H[:, pos] @ (D_s * change[:, None]), index=features, columns=classes
         )
     return bias_bound, bias_estimate
 

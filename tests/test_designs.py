@@ -199,3 +199,27 @@ def test_an_impossible_prevalence_is_refused(scores) -> None:
     for bad in (0.0, -0.1, 1.5):
         with pytest.raises(ValueError, match="prevalence"):
             robust_pps(scores, 40, prevalence=bad)
+
+
+@pytest.mark.parametrize("builder", [poisson_pps, robust_pps])
+def test_floor_is_part_of_the_budget(builder):
+    scores = pd.Series([100.0, 1.0, 1.0])
+    kwargs = {} if builder is poisson_pps else {"prevalence": 0.5}
+    design = builder(scores, 1, pi_min=0.2, **kwargs)
+    np.testing.assert_allclose(design.probabilities, [0.6, 0.2, 0.2], atol=1e-8)
+    for floor in (0.4, -0.1, 1.1, np.nan):
+        with pytest.raises(ValueError, match="pi_min"):
+            builder(scores, 1, pi_min=floor, **kwargs)
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-20, 1e20])
+def test_robust_design_is_independent_of_units_and_cost_order(scale):
+    scores = pd.Series([100.0, 1.0, 1.0], index=list("abc"))
+    costs = pd.Series([2.0, 1.0, 1.0], index=scores.index)
+    result = robust_pps(scores * scale, 1, cost=costs[::-1], prevalence=0.5)
+    assert result.probabilities @ costs == pytest.approx(1.0)
+    # The two small entities are symmetric. With two possible positives,
+    # minimize 100/p + 1/q subject to 2p + 2q = 1, hence p = 10q.
+    np.testing.assert_allclose(
+        result.probabilities, np.array([10.0, 1.0, 1.0]) / 22, rtol=1e-6
+    )
