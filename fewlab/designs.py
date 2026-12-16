@@ -60,7 +60,9 @@ class LabelDesign:
         Returns:
             Index of the certainty core.
         """
-        return self.probabilities[self.probabilities >= CERTAINTY].index
+        return self.probabilities.index.take(
+            np.flatnonzero(self.probabilities >= CERTAINTY)
+        )
 
 
 def design_risk(scores: pd.Series | np.ndarray, pi: pd.Series | np.ndarray) -> float:
