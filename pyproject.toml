@@ -1,13 +1,20 @@
 [project]
 name = "fewlab"
 version = "4.0.1"
-description = "Pick the fewest items to label for unbiased OLS on shares"
+description = "Choose which items to pay to label so a regression on usage data gets the smallest standard error"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.13"
 authors = [{ name = "Gaurav Sood" }]
-keywords = ["survey sampling", "inclusion probabilities", "regression", "annotation"]
+keywords = [
+    "survey sampling",
+    "inclusion probabilities",
+    "regression",
+    "annotation",
+    "data labeling",
+    "optimal design",
+]
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Science/Research",
@@ -26,6 +33,8 @@ dependencies = [
 Homepage = "https://github.com/finite-sample/fewlab"
 Documentation = "https://finite-sample.github.io/fewlab/"
 Repository = "https://github.com/finite-sample/fewlab"
+Issues = "https://github.com/finite-sample/fewlab/issues"
+Changelog = "https://github.com/finite-sample/fewlab/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["uv_build>=0.12.5,<0.14"]
