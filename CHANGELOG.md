@@ -32,7 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now count toward the bias bound and prevent a claim of unbiasedness.
 - With a proxy, the estimated bias now measures the change in the sampled
   correction. A perfect proxy gives zero. When an influential entity has
-  zero inclusion probability, the comparison is unavailable.
+  zero inclusion probability, the comparison is unavailable. Items with
+  zero influence no longer suppress the estimate or invalidate the
+  unbiasedness diagnostic when their weights are trimmed.
 
 ## [4.0.1] - 2026-11-20
 
