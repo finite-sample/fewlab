@@ -85,11 +85,13 @@ you optimize subject to it.
 import pandas as pd
 from fewlab import LabelSample, Study
 
-usage = pd.DataFrame({
-    "person": [0, 0, 1, 1, 2, 2, 3, 3],
-    "item": list("abbccdde"),
-    "n": [4, 1, 3, 2, 1, 3, 2, 5],
-})
+usage = pd.DataFrame(
+    {
+        "person": [0, 0, 1, 1, 2, 2, 3, 3],
+        "item": list("abbccdde"),
+        "n": [4, 1, 3, 2, 1, 3, 2, 5],
+    }
+)
 features = pd.DataFrame({"age": [23, 42, 36, 55], "urban": [0, 1, 1, 0]})
 study = Study.from_long(usage, features, unit="person", entity="item", count="n")
 design = study.design(budget=3)
