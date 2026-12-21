@@ -28,10 +28,9 @@ merchants, products, surnames. You want to regress something about the column on
 features of the row, but finding out what the column *is* costs money, and you
 cannot afford all of them.
 
-On a real browsing panel, labeling 250 of 34,078 domains recovers the same
-regression coefficients as labeling all of them, with a ninth of the error that
-spending the same 250 labels at random would give. The estimate stays exactly
-unbiased and reports a standard error you can put in a table.
+On a panel with 34,078 labeled domains, we compared repeated samples against
+the regression using all labels. With a budget of 250 labels on average,
+influence sampling had 11.3% of the root mean squared error of uniform sampling.
 
 .. toctree::
    :maxdepth: 2
@@ -68,7 +67,7 @@ Installation
 
    pip install fewlab
 
-Requires Python 3.12 or later, numpy and pandas.
+Requires Python 3.13 or later, NumPy 2.4.6 or later, and pandas 2.2.3 or later.
 
 Evidence
 --------

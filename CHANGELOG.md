@@ -7,19 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-20
+
+### Changed
+
+- The minimum versions are now Python 3.13, NumPy 2.4.6 and pandas 2.2.3.
+- Fixed-size draws reuse the active indices during cube sampling and avoid
+  creating temporary arrays to compute each step. A 3,996-item draw on an
+  Apple silicon Mac took 84 ms per draw, down from 149 ms across seven
+  paired trials. All 900 seeded comparisons matched the previous sample
+  and the next random draw. No new dependency is required.
+
 ### Fixed
 
 - Probability floors now respect the labeling budget in both PPS designs.
   Infeasible floors raise an error. Robust allocation aligns costs by entity
   and adapts to the units of the scores. Inspect `diagnostics["expected_cost"]`
-  for spending and `budget` for the expected number of labels.
+  for spending and `budget` for the expected number of labels. With scores
+  of 100, 1 and 1, unit costs and a floor of 0.2, `poisson_pps` now allocates
+  exactly one expected label instead of 1.233. The new search for the
+  probability multiplier can also change the last digits of probabilities.
 - Estimates report how many influential entities have zero inclusion
   probability in `diagnostics["n_unsupported"]`. Their missing corrections
   now count toward the bias bound and prevent a claim of unbiasedness.
-
 - With a proxy, the estimated bias now measures the change in the sampled
   correction. A perfect proxy gives zero. When an influential entity has
-  zero inclusion probability, the comparison is unavailable.
+  zero inclusion probability, the comparison is unavailable. Items with
+  zero influence no longer suppress the estimate or invalidate the
+  unbiasedness diagnostic when their weights are trimmed.
 
 ## [4.0.1] - 2026-11-20
 

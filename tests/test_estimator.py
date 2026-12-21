@@ -611,3 +611,30 @@ def test_proxy_bias_equals_change_in_correction(population, perfect):
     np.testing.assert_allclose(shrunk.bias_estimate, expected, atol=1e-14)
     if perfect:
         assert not expected.to_numpy().any()
+
+
+@pytest.mark.parametrize("weight_cap", [None, 1.5, 100.0])
+def test_unused_item_does_not_change_shrinkage_diagnostics(weight_cap):
+    counts = pd.DataFrame(
+        {"a": [4, 0, 1, 2], "b": [1, 3, 2, 0], "c": [0, 2, 1, 5], "unused": 0}
+    )
+    features = pd.DataFrame({"x1": [1, 2, 1, 2], "x2": [0, 1, 3, 4]})
+    study = Study(counts, features)
+    sample = study.draw(study.design(2), random_state=0)
+    assert sample.probabilities["unused"] == 0
+    labels = pd.DataFrame({"y": [1, 0, 1, 0]}, index=counts.columns)
+    observed = labels.loc[sample.items]
+    proxy = labels * 0.4
+    plain = study.estimate(sample, observed, proxy=proxy)
+    alpha = 0.5 if weight_cap is None else trim_alpha(sample, weight_cap)
+    result = study.estimate(sample, observed, proxy=proxy, alpha=alpha)
+    assert result.diagnostics["n_unsupported"] == 0
+    if weight_cap == 100.0:
+        # The cap changes only the multiplier of the unused item.
+        assert result.diagnostics["unbiased"]
+        np.testing.assert_array_equal(result.coefficients, plain.coefficients)
+    else:
+        assert result.bias_estimate is not None
+        np.testing.assert_allclose(
+            result.bias_estimate, result.coefficients - plain.coefficients, atol=1e-14
+        )

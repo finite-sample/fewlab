@@ -582,8 +582,9 @@ def robust_pps(
         diagnostics.
 
     Raises:
-        ValueError: If `prevalence` is outside `(0, 1]` or the budget is not
-            positive.
+        ValueError: If `prevalence` is outside `(0, 1]`, `pi_min` is outside
+            `[0, 1]`, scores or costs are invalid or misaligned, or the budget
+            is nonpositive or infeasible given the floor and contributing items.
 
     Examples:
         >>> import numpy as np

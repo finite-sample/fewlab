@@ -506,8 +506,11 @@ def estimate(
     H = infl.H
     # An entity with zero inclusion probability never supplies a correction,
     # even when the requested multiplier is one.
-    unsupported = (pi_all == 0) & np.any(H != 0, axis=0)
+    influential = np.any(H != 0, axis=0)
+    unsupported = (pi_all == 0) & influential
     alpha_all = np.where(unsupported, 0.0, alpha_all)
+    # Shrinking a zero contribution cannot change a coefficient or its bias.
+    alpha_all[~influential] = 1.0
     H_s = H[:, pos]
 
     if proxy is not None:

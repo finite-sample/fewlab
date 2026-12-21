@@ -148,6 +148,20 @@ def test_the_sample_size_never_varies():
         assert cube_sample(PI, _fixed_size_only(PI.size), rng).sum() == BUDGET
 
 
+def test_simultaneous_landings_preserve_pairing_and_random_draw_count():
+    """Two half-probabilities settle together, leaving two slots to refill."""
+    rng = np.random.default_rng(42)
+    for _ in range(12):
+        mask = cube_sample(np.full(6, 0.5), _fixed_size_only(6), rng)
+        # The first pair comes from the front and replacements from the back.
+        assert mask[0] != mask[1]
+        assert mask[4] != mask[5]
+        assert mask[2] != mask[3]
+    reference = np.random.default_rng(42)
+    reference.random(12 * 3)
+    assert rng.random() == reference.random()
+
+
 def test_inclusion_probabilities_come_out_exact():
     """The property the whole module exists for."""
     rates = _inclusion_rates(PI, _fixed_size_only(PI.size), REPS)
