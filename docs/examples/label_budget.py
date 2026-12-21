@@ -1,6 +1,6 @@
 # /// script
-# requires-python = ">=3.12"
-# dependencies = ["fewlab>=4.0", "marimo", "numpy", "pandas"]
+# requires-python = ">=3.13"
+# dependencies = ["fewlab>=4.1", "marimo", "numpy", "pandas"]
 # ///
 """Which websites should you pay to label? A marimo notebook."""
 
