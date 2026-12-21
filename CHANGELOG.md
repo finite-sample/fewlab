@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Fixed-size draws reuse the active indices during cube sampling and avoid
+  creating temporary arrays to compute each step. No new dependency is required.
+
 ### Fixed
 
 - Probability floors now respect the labeling budget in both PPS designs.
