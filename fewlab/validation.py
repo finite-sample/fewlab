@@ -7,6 +7,7 @@ data alignment checks, and helpful error messages with suggestions.
 import warnings
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 
@@ -64,6 +65,8 @@ def validate_counts_matrix(counts: Any, name: str = "counts") -> pd.DataFrame:
         )
 
     # Check for all-zero rows/columns
+    if not np.isfinite(counts.to_numpy(float)).all():
+        raise ValidationError(f"{name} must contain finite counts")
     zero_rows = (counts == 0).all(axis=1)
     zero_cols = (counts == 0).all(axis=0)
 
@@ -142,6 +145,8 @@ def validate_features_matrix(X: Any, name: str = "X") -> pd.DataFrame:
         )
 
     # Check for constant columns
+    if not np.isfinite(X.to_numpy(float)).all():
+        raise ValidationError(f"{name} must contain finite values")
     constant_cols = X.columns[X.nunique().to_numpy() <= 1].tolist()
 
     if constant_cols:

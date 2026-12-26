@@ -26,8 +26,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
-from .counts import CountMatrix, as_counts
-from .estimator import LabelSample
+from .counts import CountMatrix
+from .estimator import LabelSample, _as_frame, _share_inputs
 from .influence import Influence
 
 
@@ -117,7 +117,7 @@ def estimate_superpopulation(
     obtain by labeling everything", this function is biased for it and
     `fewlab.estimate` is not.
 
-    The weight matrix is `Sigma = sigma^2 I + Var(u)`, where the design
+    For independent draws, `Sigma = sigma^2 I + Var(u)`. The design
     contributes `Var(u) = sum_j (1-pi_j)/pi_j a_j^2 v_j v_j'`. That is diagonal
     plus a term of rank at most the sample size. Fitting the equivalent
     penalized least-squares problem by a thin singular-value decomposition
@@ -141,31 +141,17 @@ def estimate_superpopulation(
 
     Raises:
         ValueError: If the sample references entities outside the frame, or a
-            sampled entity has no label.
+            sampled entity has no label, or the design is neither an independent
+            draw nor a full census.
         np.linalg.LinAlgError: If design variance is positive and the feature
             coefficients are not separately identifiable.
     """
-    C = as_counts(counts)
-    T = C.row_totals()
-    keep = T > 0
-    C = C.select_rows(keep)
-    T = T[keep]
-
-    items = pd.Index(infl.items)
-    pos = items.get_indexer(pd.Index(sample.items))
-    if (pos < 0).any():
-        raise ValueError("sample contains entities absent from the influence frame")
-
-    frame = labels.to_frame() if isinstance(labels, pd.Series) else labels
-    A_s = frame.reindex(pd.Index(sample.items))
-    if A_s.isna().to_numpy().any():
-        raise ValueError("labels are missing for entities that were sampled")
+    V_s, Xn, pi, _ = _share_inputs(infl, counts, X, sample, independent=True)
+    if not len(sample):
+        raise ValueError("estimating superpopulation uncertainty needs sampled labels")
+    A_s = _as_frame(labels, sample.items)
     classes = pd.Index(A_s.columns)
     A_arr = A_s.to_numpy(float)
-
-    pi = sample.probabilities.reindex(sample.items).to_numpy(float)
-    V_s = C.dense_columns(pos) / T[:, None]
-    Xn = X.reindex(C.index).to_numpy(float)
     n, p = Xn.shape
 
     y_hat = V_s @ (A_arr / pi[:, None])

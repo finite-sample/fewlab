@@ -80,9 +80,22 @@ def design_risk(scores: pd.Series | np.ndarray, pi: pd.Series | np.ndarray) -> f
     Returns:
         The expected loss. Infinite if any entity with `b_j > 0` has `pi_j = 0`,
         which is the arithmetic signature of a biased design.
+
+    Raises:
+        ValueError: If scores and probabilities are invalid or misaligned.
     """
+    if isinstance(scores, pd.Series) and isinstance(pi, pd.Series):
+        if not scores.index.is_unique or len(pi) != len(scores):
+            raise ValueError("scores and pi must have the same unique entities")
+        pi = pi.reindex(scores.index)
     b = np.asarray(scores, dtype=float)
     p = np.asarray(pi, dtype=float)
+    if b.ndim != 1 or b.shape != p.shape:
+        raise ValueError("scores and pi must be vectors of equal length")
+    if not np.isfinite(b).all() or (b < 0).any():
+        raise ValueError("scores must be finite and nonnegative")
+    if not np.isfinite(p).all() or ((p < 0) | (p > 1)).any():
+        raise ValueError("probabilities must be finite and in [0, 1]")
     contributes = b > 0
     if not contributes.any():
         return 0.0
@@ -307,6 +320,7 @@ def poisson_pps(
 
     probabilities = pd.Series(pi, index=scores.index, name="pi")
     n_certain = int((pi >= CERTAINTY).sum())
+    max_weight = float(1.0 / pi[contributes].min()) if contributes.any() else 0.0
     return LabelDesign(
         probabilities=probabilities,
         scores=scores,
@@ -315,9 +329,7 @@ def poisson_pps(
         diagnostics={
             "n_certainty": n_certain,
             "n_contributing": int(contributes.sum()),
-            "max_weight": float(1.0 / pi[contributes].min())
-            if contributes.any()
-            else 0.0,
+            "max_weight": max_weight,
             "pi_min": pi_min,
             "expected_cost": float(c @ pi),
         },
@@ -388,7 +400,7 @@ def core_plus_tail(scores: pd.Series, budget: int) -> LabelDesign:
         raise ValueError(f"budget must be a positive integer, got {budget}")
     budget = int(budget)
 
-    b_all = scores.to_numpy(dtype=float)
+    b_all, _ = _design_inputs(scores, None)
     contributes = b_all > 0
     m = int(contributes.sum())
     if budget > m:
@@ -462,7 +474,7 @@ def simple_random(scores: pd.Series, budget: int) -> LabelDesign:
         raise ValueError(f"budget must be a positive integer, got {budget}")
     budget = int(budget)
 
-    b = scores.to_numpy(dtype=float)
+    b, _ = _design_inputs(scores, None)
     contributes = b > 0
     m = int(contributes.sum())
     if budget > m:

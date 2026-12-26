@@ -31,6 +31,15 @@ class CountMatrix:
     index: pd.Index
     columns: pd.Index
 
+    def __post_init__(self) -> None:
+        """Require unambiguous unit and entity keys and valid exposures."""
+        if not self.index.is_unique or not self.columns.map(str).is_unique:
+            raise ValueError("counts must have unique unit and entity identifiers")
+        if self.index.hasnans or self.columns.hasnans:
+            raise ValueError("counts cannot have missing unit or entity identifiers")
+        if not np.isfinite(self.values).all() or (self.values < 0).any():
+            raise ValueError("counts must be non-negative and finite")
+
     @property
     def shape(self) -> tuple[int, int]:
         """Matrix dimensions.
@@ -69,7 +78,7 @@ class CountMatrix:
         count: str,
         entities: pd.Index | None = None,
     ) -> "CountMatrix":
-        """Build from one row per unit-entity pair.
+        """Build from long data, summing repeated unit-entity pairs.
 
         Args:
             frame: Long-format counts.
@@ -88,8 +97,16 @@ class CountMatrix:
             ValueError: If counts are negative.
         """
         values = np.asarray(frame[count], dtype=float)
-        if (values < 0).any():
-            raise ValueError("counts must be non-negative")
+        if not np.isfinite(values).all() or (values < 0).any():
+            raise ValueError("counts must be non-negative and finite")
+        if frame.duplicated([unit, entity]).any():
+            # Squared exposures and matrix products need the same cell totals.
+            frame = (
+                frame.assign(**{count: values})
+                .groupby([unit, entity], as_index=False, observed=True, dropna=False)
+                .agg({count: "sum"})
+            )
+            values = frame[count].to_numpy(float)
         unit_values = np.asarray(frame[unit])
         entity_values = np.asarray(frame[entity])
         index = pd.Index(pd.unique(unit_values), name=unit).sort_values()

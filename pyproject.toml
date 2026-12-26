@@ -1,6 +1,6 @@
 [project]
 name = "fewlab"
-version = "4.1.0"
+version = "4.1.1"
 description = "Choose which items to pay to label so a regression on usage data gets the smallest standard error"
 readme = "README.md"
 license = "MIT"

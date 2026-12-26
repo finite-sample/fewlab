@@ -1,10 +1,9 @@
 """The label as a covariate, where unbiasedness of the input does not survive.
 
 Everything else in this package regresses a label-derived share on features.
-Here the share is on the right-hand side instead, and the guarantee breaks: an
-unbiased noisy covariate attenuates its own coefficient. These tests establish
-that the attenuation is real, that the correction removes most of it, and that
-the correction is honest about what it leaves behind.
+Here the share is on the right-hand side instead, and the guarantee breaks: the
+expected slope can err in either direction. This panel illustrates attenuation
+and overshoot. Small cases below check the denominator by enumeration.
 """
 
 from __future__ import annotations
@@ -13,7 +12,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from fewlab import Study, estimate_share_effect
+from fewlab import LabelSample, Study, estimate_share_effect
 from fewlab.influence import contribution_scores
 from tests.fixtures import panel
 
@@ -74,9 +73,8 @@ def test_an_unbiased_covariate_still_attenuates_its_coefficient(setup) -> None:
     """
     study, labels, z = setup
     naive = _run(study, labels, z, correct=False)
-    assert naive.mean() < 0.85 * GAMMA, (
-        f"expected visible attenuation, got {naive.mean():.3f} against {GAMMA}"
-    )
+    message = f"expected visible attenuation, got {naive.mean():.3f} against {GAMMA}"
+    assert naive.mean() < 0.85 * GAMMA, message
 
 
 def test_the_correction_removes_most_of_the_attenuation(setup) -> None:
@@ -160,3 +158,60 @@ def test_a_budget_too_small_to_identify_anything_says_so(setup) -> None:
         "a budget of three labels identified a coefficient at every draw, so "
         "the guard is not firing where it should"
     )
+
+
+@pytest.mark.parametrize("first", ["a", "b"])
+@pytest.mark.parametrize("method", ["pps+cube", "cube", "external"])
+def test_dependent_or_unknown_draw_cannot_correct_an_exact_share(first, method):
+    counts = pd.DataFrame([[1, 1, 2], [0, 0, 4]], columns=list("abc"))
+    controls = pd.DataFrame({"const": [1, 1]})
+    study = Study(counts, controls)
+    pi = pd.Series([0.5, 0.5, 1.0], index=counts.columns)
+    sample = LabelSample(pd.Index([first, "c"]), pi, method)
+    labels = pd.Series({first: 1.0, "c": 0.0})
+    z = pd.Series([0.5, 0.0])
+    args = (study.influence, counts, controls, sample, labels, z)
+    # Either draw reconstructs the true share exactly. Diagonal subtraction
+    # alone would turn a slope of one into two.
+    assert estimate_share_effect(*args, correct=False).coefficient == pytest.approx(1)
+    with pytest.raises(ValueError, match=r"fixed_size=False.*correct=False"):
+        estimate_share_effect(*args)
+
+
+def test_fixed_size_draw_and_census(setup):
+    study, labels, z = setup
+    for budget in (BUDGET, len(labels)):
+        sample = study.draw(
+            study.design(budget, method="srs"), random_state=9, fixed_size=True
+        )
+        args = (study.influence, study.counts, study.X, sample, labels, z)
+        if budget == BUDGET:
+            with pytest.raises(ValueError, match="independent"):
+                estimate_share_effect(*args)
+        else:
+            fit = estimate_share_effect(*args)
+            assert fit.design_variance == 0
+            assert fit.coefficient == fit.naive
+
+
+def test_independent_draw_corrects_denominator_in_expectation():
+    # b is included with probability 1/4. The two estimated first-row
+    # shares are 1/4 and 5/4. The true share is 1/2.
+    counts = pd.DataFrame([[1, 1, 2], [0, 0, 4]], columns=list("abc"))
+    controls = pd.DataFrame({"const": [1, 1]})
+    study = Study(counts, controls)
+    pi = pd.Series([1, 0.25, 1], index=counts.columns)
+    labels = pd.Series([1.0, 1.0, 0.0], index=counts.columns)
+    z = pd.Series([0.5, 0.0])
+    mean_noise = mean_denom = 0.0
+    for keys, probability in [("ac", 0.75), ("abc", 0.25)]:
+        sample = LabelSample(pd.Index(list(keys)), pi, "pps+poisson")
+        fit = estimate_share_effect(
+            study.influence, counts, controls, sample, labels, z
+        )
+        mean_noise += probability * fit.design_variance
+        mean_denom += probability * (
+            fit.diagnostics["residual_ss"] - fit.design_variance
+        )
+    assert mean_noise == pytest.approx((0.75 * 0.25**2 + 0.25 * 0.75**2) / 2)
+    assert mean_denom == pytest.approx(0.5**2 / 2)
