@@ -215,3 +215,13 @@ def test_exposure_in_control_span_does_not_need_a_label():
     assert result.coefficient == pytest.approx(2)
     with pytest.raises(ValueError, match="positive inclusion"):
         estimate_superpopulation(study.influence, counts, X, sample, labels)
+
+
+def test_norms_follow_whole_multiindex_item_keys(frame):
+    _, counts, X, _, _ = frame
+    counts.columns = pd.MultiIndex.from_tuples([(1, "a"), (2, "b")])
+    study = Study(counts, X)
+    norms = pd.Series([1.0, 4.0], index=counts.columns)
+    np.testing.assert_allclose(study.scores(label_norms=norms[::-1]), [0.25, 1])
+    design = study.design(1, label_norms=norms)
+    np.testing.assert_allclose(design.probabilities, [1 / 3, 2 / 3])

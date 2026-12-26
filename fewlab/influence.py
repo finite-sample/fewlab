@@ -254,7 +254,9 @@ def contribution_scores(
         raise ValueError(f"loss must be one of {LOSSES} or a contrast, got {loss!r}")
 
     if isinstance(label_norms, pd.Series):
-        label_norms = label_norms.rename(index=str).reindex(infl.items)
+        label_norms = label_norms.copy()
+        label_norms.index = label_norms.index.map(str)
+        label_norms = label_norms.reindex(infl.items)
     norms = np.asarray(label_norms, dtype=float)
     if not np.isfinite(norms).all():
         raise ValueError("label_norms must supply a finite value for every item")
