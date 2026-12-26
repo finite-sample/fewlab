@@ -83,8 +83,8 @@ def scale_pi_to_budget(
     Examples:
     >>> import numpy as np
     >>> scaled = scale_pi_to_budget(np.array([0.9, 0.2, 0.2, 0.2]), 2)
-    >>> float(scaled.sum())
-    2.0
+    >>> bool(np.isclose(scaled.sum(), 2.0))
+    True
     >>> bool((scaled <= 1.0).all())
     True
     """

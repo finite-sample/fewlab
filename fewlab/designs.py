@@ -315,7 +315,11 @@ def poisson_pps(
         pi[position] = 1.0
         spent += c_sorted[k]
 
-    if pi_min > 0 and np.any(pi[idx] < pi_min):
+    # When every contributor is affordable, rounding in the tail sum
+    # must not turn a census into a random design.
+    if budget == float(c[contributes].sum()):
+        pi[idx] = 1.0
+    elif pi_min > 0 and np.any(pi[idx] < pi_min):
         pi[idx] = _bounded_allocation(b[idx], c[idx], budget, pi_min)
 
     probabilities = pd.Series(pi, index=scores.index, name="pi")

@@ -120,3 +120,61 @@ def test_no_silent_drop_of_invalid_scores(design):
 def test_census_cannot_include_an_impossible_item():
     with pytest.raises(ValueError, match="positive probability"):
         scale_pi_to_budget(np.array([0.0, 1.0]), 2)
+
+
+def test_multiindex_units_and_numeric_entities(frame):
+    _, counts, X, _, _ = frame
+    counts.columns = [10, 20]
+    counts.index = X.index = pd.MultiIndex.from_tuples([(0, 1), (0, 2), (1, 1)])
+    study = Study(counts, X)
+    norms = pd.Series({20: 4, 10: 1})
+    np.testing.assert_allclose(study.scores(label_norms=norms), [0.25, 1])
+    sample = study.draw(study.design(2))
+    fit = study.estimate(sample, pd.Series({"10": 1, "20": 0}))
+    np.testing.assert_allclose(fit.fitted.iloc[:, 0], [0.75, 0.25, 0.5])
+
+
+def test_only_active_entities_need_be_certain(frame):
+    _, counts, X, _, labels = frame
+    counts["unused"] = 0
+    study = Study(counts, X)
+    draw = study.draw(study.design(2), fixed_size=True)
+    args = study.influence, counts, X, draw, labels
+    fit = estimate_share_effect(*args, pd.Series([0.75, 0.25, 0.5]))
+    assert fit.design_variance == 0
+    assert fit.coefficient == pytest.approx(1)
+    assert estimate_superpopulation(*args).coefficients.iloc[0, 0] == pytest.approx(0.5)
+
+
+def test_full_cost_budget_produces_exact_certainties():
+    from fewlab import poisson_pps
+
+    scores = pd.Series(np.random.default_rng(17).random(4))
+    assert (poisson_pps(scores, 4).probabilities == 1).all()
+
+
+def test_duplicate_sparse_coordinates(frame):
+    from fewlab.counts import CountMatrix
+
+    study, counts, _, _, _ = frame
+    sparse = CountMatrix(
+        np.array([0, 0, 0, 1, 1, 2, 2]),
+        np.array([0, 0, 1, 0, 1, 0, 1]),
+        np.array([1, 2, 1, 1, 3, 1, 1]),
+        counts.index,
+        counts.columns,
+    )
+    np.testing.assert_allclose(sparse.dense_columns(np.arange(2)), counts)
+    np.testing.assert_allclose(
+        sparse.column_sq_norms(1 / sparse.row_totals()), study.influence.v_norm2
+    )
+
+
+def test_unsampled_multiplier_can_be_missing(frame):
+    study, _, _, _, labels = frame
+    draw = study.draw(study.design(1, method="srs"), random_state=2, fixed_size=True)
+    alpha = pd.Series(1.0, index=draw.items).reindex(labels.index)
+    fit = study.estimate(draw, labels, alpha=alpha)
+    np.testing.assert_allclose(
+        fit.coefficients, study.estimate(draw, labels).coefficients
+    )

@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   integer budgets reject fractional budgets and unsupported costs. Share
   regressions reject uncovered items and unidentified slopes.
 
+### Changed
+
+- The paper figure uses Altair and vl-convert. The documentation environment
+  no longer needs Pillow. Redrawing the figure computes the reference line
+  from the complete labels instead of using a hardcoded fallback.
+
 ## [4.1.0] - 2026-12-20
 
 ### Changed

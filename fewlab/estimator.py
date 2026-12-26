@@ -444,7 +444,7 @@ def _share_inputs(
             "probabilities for every entity with nonzero counts"
         )
     # Individual probabilities omit the covariance between dependent draws.
-    census = np.all(pi_all == 1)
+    census = np.all(pi_all[C.cols[C.values > 0]] == 1)
     if independent and not census and not _is_poisson(sample):
         raise ValueError(
             "This calculation requires independent item draws. "
@@ -553,7 +553,7 @@ def estimate(
         if a.ndim == 0
         else pd.Series(alpha).reindex(sampled).to_numpy(float)
     )
-    if not np.isfinite(alpha_s).all() or not np.isfinite(a).all():
+    if not np.isfinite(alpha_s).all() or np.isinf(a).any():
         raise ValueError("alpha must supply finite weights for all sampled entities")
     alpha_all = (
         np.full(infl.n_items, float(a))

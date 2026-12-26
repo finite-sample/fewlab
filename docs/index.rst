@@ -74,7 +74,7 @@ Evidence
 
 The numbers above come from :doc:`EVALUATION_RESULTS`, which scores every design
 against a population whose labels are all known, so there is a fixed truth to be
-measured against. Reproduce it with ``python benchmarks/make_exhibits.py``.
+measured against. Reproduce it with ``uv run --group docs benchmarks/make_exhibits.py``.
 
 License
 -------

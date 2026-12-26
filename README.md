@@ -42,7 +42,7 @@ full coefficient vector.
 
 The [benchmark](https://finite-sample.github.io/fewlab/EVALUATION_RESULTS.html)
 compares repeated draws against that fixed target. Run
-`python benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated`
+`uv run --group docs benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated`
 from the repository to reproduce the tables and figure.
 
 To work through the same decision with a budget slider, without installing

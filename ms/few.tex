@@ -218,7 +218,7 @@ Suppose a frozen classifier supplies a prediction $\mu_j$ for every item at negl
 \label{eq:diff}
 \widehat\beta_\mu=\sum_{j=1}^m h_j\mu_j+\sum_{j=1}^m\frac{I_j}{\pi_j}h_j(a_j-\mu_j)
 \end{equation}
-is design-unbiased whatever the classifier says, because the first term is a known constant and the second corrects it without bias. A poor classifier costs variance and never bias, so there is no risk in supplying one. The risk becomes $\sum_j\frac{1-\pi_j}{\pi_j}(h_j^\top Wh_j)\,\E(a_j-\mu_j)^2$, so acquisition should target influence times residual label uncertainty: for a calibrated binary probability $p_j$ that residual is $p_j(1-p_j)$, and for calibrated one-hot probabilities it is $1-\|\mu_j\|^2$, both known without labels. Plugging predictions directly into a regression instead is what produces the bias and overconfidence documented by \citet{FongTyler2021}; here the correction is made by the design rather than by a model of the prediction error.
+is design-unbiased whatever the classifier says, because the first term is a known constant and the second corrects it without bias. A poor classifier costs variance and never bias, so a poor proxy can make the estimate less precise. The risk becomes $\sum_j\frac{1-\pi_j}{\pi_j}(h_j^\top Wh_j)\,\E(a_j-\mu_j)^2$, so acquisition should target influence times residual label uncertainty: for a calibrated binary probability $p_j$ that residual is $p_j(1-p_j)$, and for calibrated one-hot probabilities it is $1-\|\mu_j\|^2$, both known without labels. Plugging predictions directly into a regression instead is what produces the bias and overconfidence documented by \citet{FongTyler2021}; here the correction is made by the design rather than by a model of the prediction error.
 
 \section{When the label builds a covariate}
 \label{sec:covariate}
@@ -323,7 +323,7 @@ The outcome is the published per-user exposure rate, which is exactly $y=Va$, an
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{generated/fig_efficiency.pdf}
-\caption{Accuracy and interval validity against the labeling budget, for the four designs of Table~\ref{tab:evidence}. Left: Frobenius norm of the error in $\widehat\beta$, with a reference line at the norm of $\beta^*$ itself, so a series near the line is no better than reporting zero. Right: coverage of the nominal 95 percent interval, reference line at $0.95$. Both axes are logarithmic in the budget. Population and replication as in Table~\ref{tab:evidence}.}
+\caption{The left panel shows the root mean squared error in $\widehat\beta$ across draws, using the Frobenius norm. Its dashed line marks the error from reporting zero. The right panel shows the fraction of coefficient intervals covering their complete-label targets, with a dashed line at 95 percent. Both budget axes and the error axis use logarithmic scales. Population and repetitions as in Table~\ref{tab:evidence}.}
 \label{fig:efficiency}
 \end{figure}
 
@@ -331,7 +331,7 @@ Four features of Table~\ref{tab:evidence} and Figure~\ref{fig:efficiency} carry 
 
 Every design is unbiased, including the poor one. Uniform sampling's bias at $K=250$ sits within a Monte Carlo standard error of zero. The designs differ in variance and not in bias, which is what a probability design guarantees and what separates this exercise from zero-filling, whose bias is real and unbounded.
 
-The efficiency ratio is flat in the budget. Clipped PPS holds between \EffRatioLo{} and \EffRatioHi{} of the uniform error across a twentyfold range of $K$, so the gain is a property of the design rather than of a fortunate operating point. At $K=2{,}000$ its error is \RmseAtTwoThousand{}, or \RelErrAtTwoThousand{} percent of the size of the quantity being estimated, from labeling \BudgetShareAtTwoThousand{} percent of what was actually labeled.
+Across the five budgets, clipped PPS has between \EffRatioLo{} and \EffRatioHi{} of the uniform error across a twentyfold range of $K$, so the gain is a property of the design rather than of a fortunate operating point. At $K=2{,}000$ its error is \RmseAtTwoThousand{}, or \RelErrAtTwoThousand{} percent of the size of the quantity being estimated, from labeling \BudgetShareAtTwoThousand{} percent of what was actually labeled.
 
 Intervals from a good design cover and intervals from a poor one do not. Uniform sampling covers at \SrsCoverageLo{} to \SrsCoverageHi{} against a nominal $0.95$, and the cause is not a faulty variance estimator: over repeated draws it recovers the true variance to a ratio of \SrsVarRatio{}. What fails is the normal approximation. Under uniform sampling a few very high influence domains either enter the sample or do not, leaving $\widehat\beta$ skewed at \SrsSkew{} with a variance estimate whose own standard deviation is \SrsVarDispersion{} times its mean; under PPS those figures are \PpsSkew{} and \PpsVarDispersion{}. The design that shrinks the interval is also what makes the interval mean anything, and reporting a standard error from a badly allocated sample is the more dangerous of the two failures because it looks like an answer.
 
