@@ -126,7 +126,13 @@ def row_se_min_labels(
     n, _ = q.shape
     cols: list[str] = list(counts.columns)
 
+    if isinstance(eps2, pd.Series):
+        eps2 = eps2.reindex(counts.index)
     eps2 = np.asarray(eps2, dtype=float)
+    if not np.isfinite(eps2).all() or eps2.ndim > 1:
+        raise ValidationError("eps2 must supply a finite value for every unit")
+    if not 0 <= pi_min <= 1 or not np.isfinite(tol) or tol < 0:
+        raise ValidationError("pi_min must be in [0, 1] and tol finite and nonnegative")
     if eps2.ndim == 0:
         eps2 = np.full(n, float(eps2))
     if eps2.size != n:

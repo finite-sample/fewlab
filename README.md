@@ -42,7 +42,7 @@ full coefficient vector.
 
 The [benchmark](https://finite-sample.github.io/fewlab/EVALUATION_RESULTS.html)
 compares repeated draws against that fixed target. Run
-`python benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated`
+`uv run --group docs benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated`
 from the repository to reproduce the tables and figure.
 
 To work through the same decision with a budget slider, without installing
@@ -124,6 +124,17 @@ This draw selects four items even though the expected count is three. Here is ho
 Unbiasedness comes from step 4, positive probability everywhere, plus the
 weighting in step 5. Minimum standard error comes from the square root rule in
 step 2. You need both.
+
+If the labeled share is a **predictor**, use independent draws with
+`study.draw(design, fixed_size=False)` for the denominator correction in
+`estimate_share_effect`. For fixed-size samples short of a census, only the
+uncorrected slope (`correct=False`) is available. Selection of one item can
+affect selection of another, so individual probabilities alone cannot tell
+us how much measurement error to subtract. For the same reason,
+`estimate_superpopulation` also requires independent draws or a full census.
+Give every item with nonzero counts a positive selection probability.
+For the slope only, items explained exactly by the controls may be left out. An unbiased denominator still leaves a random ratio, so the
+adjusted slope can overshoot.
 
 The rule also solves the reverse question. `row_se_min_labels` gives the fewest
 labels that hold every row's standard error under a ceiling you name, rather than
@@ -227,7 +238,7 @@ pip install fewlab
 ```
 
 Requires Python 3.13 or later, NumPy 2.4.6 or later, and pandas 2.2.3 or later.
-For sparse logs, pass one row per unit and entity to `Study.from_long`.
+For sparse logs, `Study.from_long` sums repeated counts for each unit and entity.
 
 To install development tools and documentation dependencies from a checkout,
 run

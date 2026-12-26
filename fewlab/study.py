@@ -311,6 +311,10 @@ class Study:
         b = self.scores(**score_kwargs)  # type: ignore[arg-type]
         if method == "pps":
             return poisson_pps(b, budget, cost=cost)
+        if cost is not None:
+            raise ValueError("only method='pps' accepts a cost")
+        if not float(budget).is_integer():
+            raise ValueError("a count budget must be an integer")
         if method == "core_plus_tail":
             return core_plus_tail(b, int(budget))
         if method == "srs":

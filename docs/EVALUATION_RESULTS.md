@@ -35,7 +35,7 @@ population, so the spread is design variance and nothing else.
 ## Reproducing it
 
 ```bash
-python benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated
+uv run --group docs benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated
 ```
 
 That writes the tables, the figure, and every number the manuscript quotes, as

@@ -217,12 +217,20 @@ whose labels enter the outcomes of many observed rows.
 When the label is a covariate
 -----------------------------
 
-If the constructed share appears on the right-hand side of a regression rather
-than the left, the guarantee fails: an unbiased noisy covariate attenuates its
-own coefficient, and the attenuation shrinks with the labeling budget rather
-than with the size of the panel. Because the design chose :math:`\pi`, the error
-variance is known and the attenuation can be corrected. See
-:func:`fewlab.estimate_share_effect`.
+A share can be unbiased while its regression slope is biased in either
+direction. With independent draws, :func:`fewlab.estimate_share_effect`
+subtracts an estimate of the extra variation in the slope denominator.
+The correction targets the denominator. The slope remains a ratio.
+
+Use ``study.draw(design, fixed_size=False)`` for this correction. In a
+fixed-size sample, selecting one item can rule out another. For example,
+suppose two items each contribute a quarter to a share. Choosing either
+with probability one half and doubling its contribution always gives
+one half. Adding their individual variances would subtract noise from an
+exact measurement. A census needs no adjustment. For other fixed-size
+draws, pass ``correct=False`` only if you want the uncorrected slope.
+This restriction applies when the share is a predictor. The estimator
+for a share used as the outcome is unchanged.
 
 References
 ----------

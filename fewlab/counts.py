@@ -31,6 +31,36 @@ class CountMatrix:
     index: pd.Index
     columns: pd.Index
 
+    def __post_init__(self) -> None:
+        """Require unambiguous unit and entity keys and valid exposures."""
+        if not self.index.is_unique or not self.columns.map(str).is_unique:
+            raise ValueError("counts must have unique unit and entity identifiers")
+        for index in (self.index, self.columns):
+            missing = (
+                any((code < 0).any() for code in index.codes)
+                if isinstance(index, pd.MultiIndex)
+                else index.hasnans
+            )
+            if missing:
+                raise ValueError(
+                    "counts cannot have missing unit or entity identifiers"
+                )
+        if not np.isfinite(self.values).all() or (self.values < 0).any():
+            raise ValueError("counts must be non-negative and finite")
+
+        # Projections, squared exposures and fitted values must use the same
+        # cell totals, including for directly constructed sparse matrices.
+        cells = np.ravel_multi_index((self.rows, self.cols), self.shape)
+        if pd.Index(cells).has_duplicates:
+            unique, inverse = np.unique(cells, return_inverse=True)
+            rows, cols = np.unravel_index(unique, self.shape)
+            totals = np.bincount(inverse, weights=self.values)
+            if not np.isfinite(totals).all():
+                raise ValueError("cell totals must be finite")
+            object.__setattr__(self, "rows", rows)
+            object.__setattr__(self, "cols", cols)
+            object.__setattr__(self, "values", totals)
+
     @property
     def shape(self) -> tuple[int, int]:
         """Matrix dimensions.
@@ -69,7 +99,7 @@ class CountMatrix:
         count: str,
         entities: pd.Index | None = None,
     ) -> "CountMatrix":
-        """Build from one row per unit-entity pair.
+        """Build from long data, summing repeated unit-entity pairs.
 
         Args:
             frame: Long-format counts.
@@ -88,8 +118,6 @@ class CountMatrix:
             ValueError: If counts are negative.
         """
         values = np.asarray(frame[count], dtype=float)
-        if (values < 0).any():
-            raise ValueError("counts must be non-negative")
         unit_values = np.asarray(frame[unit])
         entity_values = np.asarray(frame[entity])
         index = pd.Index(pd.unique(unit_values), name=unit).sort_values()

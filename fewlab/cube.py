@@ -83,8 +83,8 @@ def scale_pi_to_budget(
     Examples:
     >>> import numpy as np
     >>> scaled = scale_pi_to_budget(np.array([0.9, 0.2, 0.2, 0.2]), 2)
-    >>> float(scaled.sum())
-    2.0
+    >>> bool(np.isclose(scaled.sum(), 2.0))
+    True
     >>> bool((scaled <= 1.0).all())
     True
     """
@@ -94,8 +94,6 @@ def scale_pi_to_budget(
         raise ValueError(f"budget must be in [0, {n_items}], got {budget}")
     if budget == 0:
         return np.zeros(n_items)
-    if budget == n_items:
-        return np.ones(n_items)
 
     # An item with zero probability is never selected, and scaling leaves it at
     # zero, so the budget has to fit inside the items that can actually carry it.
@@ -108,6 +106,9 @@ def scale_pi_to_budget(
             f"budget {budget} exceeds the {selectable} items with positive "
             "probability; items with zero probability can never be selected"
         )
+
+    if budget == selectable:
+        return (values > 0).astype(float)
 
     scaled = np.clip(values, 0.0, 1.0)
     pinned = np.zeros(n_items, dtype=bool)

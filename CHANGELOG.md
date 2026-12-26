@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-26
+
+### Fixed
+
+- `estimate_share_effect` now rejects the default correction for dependent or
+  unrecognized draws except a full census. With a fixed-size sample, ignoring
+  covariance could turn an exact slope of 1 into 2. Use an independent draw
+  (`fixed_size=False`) for the correction or request the uncorrected slope
+  with `correct=False`. The same independence requirement
+  applies to the design covariance in `estimate_superpopulation`.
+- Repeated unit and entity counts now add up before calculating squared
+  exposures or fitted values. For counts 1 and 2 out of 4, the fitted
+  share is 0.75, previously 0.50.
+- Labeled probabilities, label norms, and row tolerances follow their
+  identifiers. Reordering probabilities could change a risk of 3 to 12.
+- Invalid counts, scores, and impossible draws now fail early. Designs with
+  integer budgets reject fractional budgets and unsupported costs. Share
+  regressions reject uncovered items that affect the target and unidentified slopes.
+
+### Changed
+
+- The paper figure uses Altair and vl-convert. The documentation environment
+  no longer needs Pillow. Redrawing the figure computes the reference line
+  from the complete labels instead of using a hardcoded fallback.
+
 ## [4.1.0] - 2026-12-20
 
 ### Changed

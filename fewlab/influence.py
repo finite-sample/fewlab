@@ -253,10 +253,16 @@ def contribution_scores(
     else:
         raise ValueError(f"loss must be one of {LOSSES} or a contrast, got {loss!r}")
 
+    if isinstance(label_norms, pd.Series):
+        label_norms = label_norms.copy()
+        label_norms.index = label_norms.index.map(str)
+        label_norms = label_norms.reindex(infl.items)
     norms = np.asarray(label_norms, dtype=float)
+    if not np.isfinite(norms).all():
+        raise ValueError("label_norms must supply a finite value for every item")
     if norms.ndim == 0:
         norms = np.full(infl.n_items, float(norms))
-    if norms.size != infl.n_items:
+    if norms.shape != (infl.n_items,):
         raise ValueError(
             f"label_norms must be scalar or have {infl.n_items} entries, "
             f"got {norms.size}"

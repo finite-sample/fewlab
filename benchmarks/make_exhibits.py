@@ -6,7 +6,7 @@ number quoted in prose is emitted as a `\\newcommand` so a sentence and a table
 cannot drift apart. Re-running this script after any change to the data or the
 estimator updates all three at once.
 
-    python benchmarks/make_exhibits.py --data benchmarks/data --out ms/generated
+    uv run --group docs benchmarks/make_exhibits.py
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from run_yg_benchmark import MEASURES, frontier, load, run, truth
-from style import DESIGN_ORDER, DESIGN_STYLE, use_style
+from style import DESIGN_ORDER, DESIGN_STYLE
 from synthetic import (
     bootstrap_comparison,
     covariate_experiment,
@@ -182,67 +182,79 @@ def write_figure(table: pd.DataFrame, norm: float, path: Path) -> None:
 
     Two panels because there are two questions. The left asks how close the
     estimate gets, against the size of the quantity being estimated. The right
-    asks whether the interval around it can be believed. Series are labeled
-    directly rather than through a legend.
+    asks whether the interval around it can be believed.
 
     Args:
         table: Benchmark results.
         norm: Frobenius norm of the truth, drawn as a reference line.
         path: Output PDF.
     """
-    use_style()
-    import matplotlib.pyplot as plt
+    import altair as alt
 
-    fig, (ax_err, ax_cov) = plt.subplots(1, 2, figsize=(6.9, 3.0))
-    for name in DESIGN_ORDER:
-        d = table[table.design == name].sort_values("budget")
-        st = DESIGN_STYLE[name]
-        ax_err.plot(d.budget, d.rmse, marker=st["marker"], color=st["color"])
-        ax_cov.plot(d.budget, d.coverage, marker=st["marker"], color=st["color"])
-        ax_err.annotate(
-            st["label"],
-            (d.budget.iloc[-1], d.rmse.iloc[-1]),
-            xytext=(4, 0),
-            textcoords="offset points",
-            color=st["color"],
-            fontsize=7,
-            va="center",
+    styles = [DESIGN_STYLE[name] for name in DESIGN_ORDER]
+    labels = [s["label"].replace("$a_j^2$ known", "known norms") for s in styles]
+    frame = table.assign(
+        method=table.design.map(dict(zip(DESIGN_ORDER, labels, strict=True)))
+    )
+    legend = alt.Legend(orient="bottom", columns=2, title=None, labelLimit=200)
+    base = alt.Chart(frame).encode(
+        x=alt.X(
+            "budget:Q",
+            title="Expected labels",
+            scale=alt.Scale(type="log", nice=False, padding=7),
+            axis=alt.Axis(values=BUDGETS, format=",d", labelAngle=0),
+        ),
+        color=alt.Color(
+            "method:N",
+            scale=alt.Scale(domain=labels, range=[s["color"] for s in styles]),
+            legend=legend,
+        ),
+    )
+    points = base.mark_point(filled=True, size=46, opacity=1).encode(
+        shape=alt.Shape(
+            "method:N",
+            scale=alt.Scale(domain=labels, range=[s["marker"] for s in styles]),
+            legend=legend,
+        )
+    )
+
+    def panel(y, reference, title):
+        rule = (
+            alt.Chart(pd.DataFrame({y.shorthand.split(":")[0]: [reference]}))
+            .mark_rule(strokeDash=[4, 3], color="#555")
+            .encode(y=y)
+        )
+        return (rule + base.mark_line().encode(y=y) + points.encode(y=y)).properties(
+            width=242, height=185, title=title
         )
 
-    ax_err.axhline(norm, ls=":", c="black", lw=0.8)
-    ax_err.annotate(
-        "size of $\\beta^*$ itself",
-        (table.budget.min(), norm),
-        xytext=(2, 4),
-        textcoords="offset points",
-        fontsize=7,
+    accuracy = panel(
+        alt.Y(
+            "rmse:Q",
+            title="Root mean squared error",
+            scale=alt.Scale(type="log", nice=False, padding=7),
+            axis=alt.Axis(values=[0.25, 0.5, 1, 2, 5, 10, 20, 50, 100]),
+        ),
+        norm,
+        "Estimation error",
     )
-    ax_err.set(
-        xscale="log",
-        yscale="log",
-        xlabel="Domains labeled",
-        ylabel="Error in $\\widehat\\beta$ (Frobenius norm)",
-        title="Accuracy",
-        xlim=(80, 6200),
+    coverage = panel(
+        alt.Y(
+            "coverage:Q",
+            title="Coverage",
+            axis=alt.Axis(format=".0%"),
+            scale=alt.Scale(
+                domain=[min(0.8, float(table.coverage.min())), 1],
+                zero=False,
+                nice=False,
+            ),
+        ),
+        0.95,
+        "Coverage of 95% intervals",
     )
-    ax_cov.axhline(0.95, ls=":", c="black", lw=0.8)
-    ax_cov.annotate(
-        "nominal 0.95",
-        (table.budget.min(), 0.95),
-        xytext=(2, 4),
-        textcoords="offset points",
-        fontsize=7,
-    )
-    ax_cov.set(
-        xscale="log",
-        xlabel="Domains labeled",
-        ylabel="Coverage of the 95% interval",
-        title="Interval validity",
-        ylim=(0.80, 1.0),
-    )
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
+    (accuracy | coverage).configure_view(stroke=None).configure_axis(
+        gridColor="#e8e8e8", titlePadding=8
+    ).save(path)
 
 
 def _write_macros(path: Path, macros: dict) -> None:
@@ -299,7 +311,7 @@ def main() -> None:
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.figure_only:
-        redraw(args.out)
+        redraw(args.out, args.data)
         return
     if args.synthetic_only:
         write_synthetic(args.out, covariate_reps=min(args.reps, 300))
@@ -402,7 +414,7 @@ def main() -> None:
     print(json.dumps(macros, indent=2))
 
 
-def redraw(out: Path) -> None:
+def redraw(out: Path, data: Path) -> None:
     """Redraw the figure from results already on disk.
 
     The Monte Carlo is the expensive part and the figure is not, so a change to
@@ -411,13 +423,11 @@ def redraw(out: Path) -> None:
 
     Args:
         out: The generated directory.
+        data: Inputs for the complete-label reference line.
     """
     table = pd.read_csv(out / "benchmark.csv")
-    norm = float(
-        json.loads((out / "macros.json").read_text())["norm"]
-        if (out / "macros.json").exists()
-        else 11.0916
-    )
+    study, labels = load(data)
+    norm = float(np.linalg.norm(truth(study, labels)))
     write_figure(table, norm, out / "fig_efficiency.pdf")
 
 

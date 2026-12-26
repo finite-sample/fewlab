@@ -1,6 +1,6 @@
 [project]
 name = "fewlab"
-version = "4.1.0"
+version = "4.1.1"
 description = "Choose which items to pay to label so a regression on usage data gets the smallest standard error"
 readme = "README.md"
 license = "MIT"
@@ -66,12 +66,9 @@ docs = [
     "furo",
     "myst-parser",
     "sphinx-copybutton",
-    # The evaluation scripts under docs/ are imported by nothing, but the
-    # narrative pages quote numbers they produce; keep them runnable.
-    "matplotlib>=3.4",
-    "scipy>=1.7",
-    "seaborn>=0.11",
     "marimo>=0.25",
+    "altair>=6",
+    "vl-convert-python>=1.8",
 ]
 
 [tool.ruff]

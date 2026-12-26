@@ -219,11 +219,12 @@ class Estimate:
         for feature in self.coefficients.index:
             for cls in self.coefficients.columns:
                 design = self.design_se.loc[feature, cls]
+                coefficient = self.coefficients.loc[feature, cls]
                 rows.append(
                     {
                         "feature": feature,
                         "class": cls,
-                        "coefficient": self.coefficients.loc[feature, cls],
+                        "coefficient": coefficient,
                         "design_se": self.design_se.loc[feature, cls],
                         "regression_se": (
                             self.regression_se.loc[feature, cls]
@@ -237,9 +238,7 @@ class Estimate:
                         ),
                         "variance_method": self.diagnostics["variance"],
                         "variance_status": self.diagnostics["variance_status"],
-                        "t": self.coefficients.loc[feature, cls] / design
-                        if design > 0
-                        else np.nan,
+                        "t": coefficient / design if design > 0 else np.nan,
                     }
                 )
         return pd.DataFrame(rows).set_index(["feature", "class"])
@@ -268,6 +267,8 @@ def _as_frame(labels: pd.Series | pd.DataFrame, items: pd.Index) -> pd.DataFrame
             f"Every labeled entity needs a label; dropping one silently would "
             f"bias the estimate by exactly its contribution."
         )
+    if not np.isfinite(aligned.to_numpy(float)).all():
+        raise ValueError("labels must be finite")
     return aligned.astype(float)
 
 
@@ -291,7 +292,7 @@ def _resolve_variance(sample: LabelSample, variance: str) -> str:
         if variance not in VARIANCES:
             raise ValueError(f"variance must be one of {VARIANCES}, got {variance!r}")
         return variance
-    if sample.method.endswith("+poisson"):
+    if _is_poisson(sample):
         return "poisson"
     if sample.method.endswith("+cube"):
         return "balanced"
@@ -394,6 +395,92 @@ def _design_covariance(
     return (residual * weights[:, None]).T @ residual
 
 
+def _sample_positions(
+    infl: Influence, sample: LabelSample
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Validate inclusion probabilities before using them as divisors."""
+    items = pd.Index(infl.items)
+    sampled = pd.Index(sample.items)
+    if items.has_duplicates or sampled.has_duplicates:
+        raise ValueError("frame and sampled entity identifiers must be unique")
+    if not sample.probabilities.index.equals(items):
+        raise ValueError("sample probabilities must cover the influence frame in order")
+    pi_all = sample.probabilities.to_numpy(float)
+    if not np.isfinite(pi_all).all() or ((pi_all < 0) | (pi_all > 1)).any():
+        raise ValueError("inclusion probabilities must be finite and in [0, 1]")
+    pos = items.get_indexer(sampled)
+    if (pos < 0).any():
+        raise ValueError("sample contains entities absent from the influence frame")
+
+    pi_s = sample.probabilities.reindex(sampled).to_numpy(float)
+    if not np.isfinite(pi_s).all() or (pi_s <= 0).any():
+        raise ValueError(
+            "sampled entities with zero delivered probability; the reported "
+            "design does not describe this draw"
+        )
+
+    if not items[pi_all == 1].isin(sampled).all():
+        raise ValueError("the sample omits an entity selected with certainty")
+    return pos, pi_all, pi_s
+
+
+def _share_inputs(
+    infl: Influence,
+    counts: pd.DataFrame | CountMatrix,
+    X: pd.DataFrame,
+    sample: LabelSample,
+    *,
+    independent: bool,
+    predictor: bool = False,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.Index]:
+    """Build matched exposures and controls for estimators of unit shares."""
+    pos, pi_all, pi = _sample_positions(infl, sample)
+    C = as_counts(counts)
+    if not C.columns.map(str).equals(pd.Index(infl.items)):
+        raise ValueError("counts must match the influence frame in order")
+    totals = C.row_totals()
+    keep = totals > 0
+    C = C.select_rows(keep)
+    exposures = C.dense_columns(pos) / totals[keep, None]
+    controls = X.reindex(C.index).to_numpy(float)
+    if not np.isfinite(controls).all():
+        raise ValueError("X must supply finite features for every unit")
+    used = np.unique(C.cols[C.values > 0])
+    missing = used[pi_all[used] == 0]
+    if missing.size:
+        # A predictor component in the control span vanishes on both sides
+        # of the slope ratio. GLS still needs it to reconstruct the outcome.
+        message = "estimating shares requires positive inclusion probabilities"
+        if not predictor:
+            raise ValueError(message + " for every item with nonzero counts")
+        for start in range(0, len(missing), 128):
+            columns = C.dense_columns(missing[start : start + 128]) / totals[keep, None]
+            fit = controls @ np.linalg.lstsq(controls, columns, rcond=None)[0]
+            tol = np.finfo(float).eps * max(controls.shape)
+            if np.any(
+                np.linalg.norm(columns - fit, axis=0)
+                > tol * np.linalg.norm(columns, axis=0)
+            ):
+                raise ValueError(message + " for items that vary after adjustment")
+
+    # Individual probabilities omit the covariance between dependent draws.
+    census = np.all((pi_all[used] == 1) | (pi_all[used] == 0))
+    if independent and not census and not _is_poisson(sample):
+        alternative = (
+            " or pass correct=False for the uncorrected slope" if predictor else ""
+        )
+        raise ValueError(
+            "This calculation requires independent item draws. "
+            "Use study.draw(design, fixed_size=False)" + alternative + "."
+        )
+    return exposures, controls, pi, C.index
+
+
+def _is_poisson(sample: LabelSample) -> bool:
+    """Recognize standalone and Study-generated Poisson draws."""
+    return sample.method == "poisson" or sample.method.endswith("+poisson")
+
+
 def estimate(
     infl: Influence,
     sample: LabelSample,
@@ -469,27 +556,12 @@ def estimate(
     """
     items = pd.Index(infl.items)
     sampled = pd.Index(sample.items)
-    if items.has_duplicates or sampled.has_duplicates:
-        raise ValueError("frame and sampled entity identifiers must be unique")
-    if not sample.probabilities.index.equals(items):
-        raise ValueError("sample probabilities must cover the influence frame in order")
-    pi_all = sample.probabilities.to_numpy(float)
-    if not np.isfinite(pi_all).all() or ((pi_all < 0) | (pi_all > 1)).any():
-        raise ValueError("inclusion probabilities must be finite and in [0, 1]")
-    pos = items.get_indexer(sampled)
-    if (pos < 0).any():
-        raise ValueError("sample contains entities absent from the influence frame")
-
+    pos, pi_all, pi_s = _sample_positions(infl, sample)
+    if counts is not None and not counts.columns.map(str).equals(items):
+        raise ValueError("counts must match the influence frame in order")
     A_s = _as_frame(labels, sampled)
     classes = pd.Index(A_s.columns)
     q = len(classes)
-
-    pi_s = sample.probabilities.reindex(sampled).to_numpy(float)
-    if not np.isfinite(pi_s).all() or (pi_s <= 0).any():
-        raise ValueError(
-            "sampled entities with zero delivered probability; the reported "
-            "design does not describe this draw"
-        )
 
     a = np.asarray(alpha, dtype=float)
     alpha_s = (
@@ -497,6 +569,8 @@ def estimate(
         if a.ndim == 0
         else pd.Series(alpha).reindex(sampled).to_numpy(float)
     )
+    if not np.isfinite(alpha_s).all() or np.isinf(a).any():
+        raise ValueError("alpha must supply finite weights for all sampled entities")
     alpha_all = (
         np.full(infl.n_items, float(a))
         if a.ndim == 0
@@ -521,6 +595,8 @@ def estimate(
                 "the difference estimator subtracts it from all of them"
             )
         M_arr = M.to_numpy(float)
+        if not np.isfinite(M_arr).all():
+            raise ValueError("proxy predictions must be finite")
         D_s = A_s.to_numpy(float) - M_arr[pos]
         baseline = H @ M_arr
     else:
@@ -576,6 +652,16 @@ def estimate(
         infl, alpha_all, D_s, M_arr, pos, pi_all, classes, features
     )
 
+    status = "approximate"
+    if not np.isfinite(design_var).all():
+        status = "unavailable"
+    elif (
+        selected_variance == "poisson"
+        and _is_poisson(sample)
+        and np.all(alpha_all == 1.0)
+    ):
+        status = "design-unbiased variance"
+
     return Estimate(
         coefficients=coefficients,
         design_se=design_se,
@@ -592,17 +678,7 @@ def estimate(
             "max_weight": float(np.max(1.0 / pi_s)) if len(sampled) else 0.0,
             "proxy": proxy is not None,
             "variance": selected_variance,
-            "variance_status": (
-                "unavailable"
-                if not np.isfinite(design_var).all()
-                else "design-unbiased variance"
-                if (
-                    selected_variance == "poisson"
-                    and sample.method.endswith("+poisson")
-                    and np.all(alpha_all == 1.0)
-                )
-                else "approximate"
-            ),
+            "variance_status": status,
             "variance_ratio": ratio,
             "unbiased": bool(np.all(alpha_all == 1.0)),
         },
