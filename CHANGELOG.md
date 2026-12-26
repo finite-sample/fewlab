@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   identifiers. Reordering probabilities could change a risk of 3 to 12.
 - Invalid counts, scores, and impossible draws now fail early. Designs with
   integer budgets reject fractional budgets and unsupported costs. Share
-  regressions reject uncovered items and unidentified slopes.
+  regressions reject uncovered items that affect the target and unidentified slopes.
 
 ### Changed
 

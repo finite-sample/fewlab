@@ -107,6 +107,9 @@ def scale_pi_to_budget(
             "probability; items with zero probability can never be selected"
         )
 
+    if budget == selectable:
+        return (values > 0).astype(float)
+
     scaled = np.clip(values, 0.0, 1.0)
     pinned = np.zeros(n_items, dtype=bool)
     for _ in range(max_iter):

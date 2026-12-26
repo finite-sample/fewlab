@@ -87,7 +87,14 @@ def design_risk(scores: pd.Series | np.ndarray, pi: pd.Series | np.ndarray) -> f
     if isinstance(scores, pd.Series) and isinstance(pi, pd.Series):
         if not scores.index.is_unique or len(pi) != len(scores):
             raise ValueError("scores and pi must have the same unique entities")
-        pi = pi.reindex(scores.index)
+        if not pi.index.equals(scores.index):
+            # Influence uses string item keys, row budgets keep the original keys.
+            keys = scores.index.map(str)
+            pi = pi.copy()
+            pi.index = pi.index.map(str)
+            if not keys.is_unique or not pi.index.is_unique:
+                raise ValueError("ambiguous entity identifiers")
+            pi = pi.reindex(keys)
     b = np.asarray(scores, dtype=float)
     p = np.asarray(pi, dtype=float)
     if b.ndim != 1 or b.shape != p.shape:
@@ -317,7 +324,7 @@ def poisson_pps(
 
     # When every contributor is affordable, rounding in the tail sum
     # must not turn a census into a random design.
-    if budget == float(c[contributes].sum()):
+    if np.isclose(budget, c[contributes].sum(), rtol=8 * np.finfo(float).eps, atol=0):
         pi[idx] = 1.0
     elif pi_min > 0 and np.any(pi[idx] < pi_min):
         pi[idx] = _bounded_allocation(b[idx], c[idx], budget, pi_min)

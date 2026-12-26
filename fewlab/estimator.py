@@ -431,25 +431,13 @@ def _share_inputs(
     sample: LabelSample,
     *,
     independent: bool,
-    alternative: str = "",
+    predictor: bool = False,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.Index]:
     """Build matched exposures and controls for estimators of unit shares."""
     pos, pi_all, pi = _sample_positions(infl, sample)
     C = as_counts(counts)
     if not C.columns.map(str).equals(pd.Index(infl.items)):
         raise ValueError("counts must match the influence frame in order")
-    if np.any((pi_all[C.cols] == 0) & (C.values > 0)):
-        raise ValueError(
-            "estimating unit shares requires positive inclusion "
-            "probabilities for every entity with nonzero counts"
-        )
-    # Individual probabilities omit the covariance between dependent draws.
-    census = np.all(pi_all[C.cols[C.values > 0]] == 1)
-    if independent and not census and not _is_poisson(sample):
-        raise ValueError(
-            "This calculation requires independent item draws. "
-            "Use study.draw(design, fixed_size=False)" + alternative + "."
-        )
     totals = C.row_totals()
     keep = totals > 0
     C = C.select_rows(keep)
@@ -457,6 +445,34 @@ def _share_inputs(
     controls = X.reindex(C.index).to_numpy(float)
     if not np.isfinite(controls).all():
         raise ValueError("X must supply finite features for every unit")
+    used = np.unique(C.cols[C.values > 0])
+    missing = used[pi_all[used] == 0]
+    if missing.size:
+        # A predictor component in the control span vanishes on both sides
+        # of the slope ratio. GLS still needs it to reconstruct the outcome.
+        message = "estimating shares requires positive inclusion probabilities"
+        if not predictor:
+            raise ValueError(message + " for every item with nonzero counts")
+        for start in range(0, len(missing), 128):
+            columns = C.dense_columns(missing[start : start + 128]) / totals[keep, None]
+            fit = controls @ np.linalg.lstsq(controls, columns, rcond=None)[0]
+            tol = np.finfo(float).eps * max(controls.shape)
+            if np.any(
+                np.linalg.norm(columns - fit, axis=0)
+                > tol * np.linalg.norm(columns, axis=0)
+            ):
+                raise ValueError(message + " for items that vary after adjustment")
+
+    # Individual probabilities omit the covariance between dependent draws.
+    census = np.all((pi_all[used] == 1) | (pi_all[used] == 0))
+    if independent and not census and not _is_poisson(sample):
+        alternative = (
+            " or pass correct=False for the uncorrected slope" if predictor else ""
+        )
+        raise ValueError(
+            "This calculation requires independent item draws. "
+            "Use study.draw(design, fixed_size=False)" + alternative + "."
+        )
     return exposures, controls, pi, C.index
 
 

@@ -178,3 +178,40 @@ def test_unsampled_multiplier_can_be_missing(frame):
     np.testing.assert_allclose(
         fit.coefficients, study.estimate(draw, labels).coefficients
     )
+
+
+def test_integer_keys_in_risk(frame):
+    _, counts, X, _, _ = frame
+    counts.columns = [20, 10]
+    scores = Study(counts, X).scores()
+    pi = row_se_min_labels(counts, 0.05)
+    assert design_risk(scores, pi[::-1]) == pytest.approx(
+        design_risk(scores.to_numpy(), pi.to_numpy())
+    )
+
+
+def test_cost_census_rounding():
+    from fewlab import poisson_pps
+
+    rng = np.random.default_rng(407)
+    for _ in range(30):
+        cost = rng.random(7)
+        scores = pd.Series(rng.random(7))
+        design = poisson_pps(scores, sum(cost), cost=cost)
+        np.testing.assert_array_equal(design.probabilities, np.ones(7))
+        np.testing.assert_array_equal(scale_pi_to_budget(cost, 7), np.ones(7))
+
+
+def test_exposure_in_control_span_does_not_need_a_label():
+    counts = pd.DataFrame([[1, 0, 1], [0, 1, 1]], columns=list("abc"))
+    X = pd.DataFrame({"const": [1, 1]})
+    study = Study(counts, X)
+    sample = study.draw(study.design(2, loss="regressor"), fixed_size=True)
+    assert list(sample.items) == ["a", "b"]
+    labels = pd.Series({"a": 1, "b": 0})
+    result = estimate_share_effect(
+        study.influence, counts, X, sample, labels, pd.Series([1, 0])
+    )
+    assert result.coefficient == pytest.approx(2)
+    with pytest.raises(ValueError, match="positive inclusion"):
+        estimate_superpopulation(study.influence, counts, X, sample, labels)

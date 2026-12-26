@@ -100,7 +100,7 @@ def estimate_share_effect(
         X,
         sample,
         independent=correct,
-        alternative=" or pass correct=False for the uncorrected slope",
+        predictor=True,
     )
     a = _as_frame(labels, sample.items).to_numpy(float)
     if a.shape[1] != 1:

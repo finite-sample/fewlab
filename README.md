@@ -132,8 +132,8 @@ uncorrected slope (`correct=False`) is available. Selection of one item can
 affect selection of another, so individual probabilities alone cannot tell
 us how much measurement error to subtract. For the same reason,
 `estimate_superpopulation` also requires independent draws or a full census.
-Both routines require positive selection probabilities for all items with
-nonzero counts. An unbiased denominator still leaves a random ratio, so the
+Give every item with nonzero counts a positive selection probability.
+For the slope only, items explained exactly by the controls may be left out. An unbiased denominator still leaves a random ratio, so the
 adjusted slope can overshoot.
 
 The rule also solves the reverse question. `row_se_min_labels` gives the fewest
