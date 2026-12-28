@@ -288,9 +288,9 @@ Measured on a synthetic population, mean coverage of a nominal $0.95$ interval
 under uniform sampling is \CovSrsNormal{} for the normal approximation,
 \CovSrsRademacher{} for a wild bootstrap with Rademacher multipliers,
 \CovSrsDesign{} for multipliers drawn from the design's own Bernoulli law, and
-\CovSrsStudentized{} for the studentized bootstrap. All three variants are
-calibrated to reproduce the design variance exactly, and all three are worse
-than doing nothing. The studentized version, which is meant to offer a
+\CovSrsStudentized{} for the studentized bootstrap. Conditional on the sample, the multiplier perturbations before
+studentization have variance equal to the estimated Poisson variance.
+All three intervals cover less often than the normal interval. The studentized version, which is meant to offer a
 higher-order refinement, is among the worst, because it leans harder on the
 sample's own understated scale. Under clipped PPS the same four figures are
 \CovPpsNormal{}, \CovPpsRademacher{}, \CovPpsDesign{} and
