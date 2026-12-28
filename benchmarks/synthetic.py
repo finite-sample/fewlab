@@ -77,7 +77,7 @@ def covariate_experiment(reps: int = 300, budget: int = 60, seed: int = 77) -> d
 
     outcome_score = study.scores(loss="coefficient")
     regressor_score = study.scores(loss="regressor")
-    rho = float(outcome_score.corr(regressor_score, method="spearman"))
+    rho = float(outcome_score.rank().corr(regressor_score.rank()))
     gain = 1 - np.sqrt(((naive - TRUE_GAMMA) ** 2).mean()) / np.sqrt(
         ((outcome_design - TRUE_GAMMA) ** 2).mean()
     )

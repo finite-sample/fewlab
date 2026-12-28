@@ -197,9 +197,9 @@ def contribution_scores(
         loss: Which estimand to optimize for. `"coefficient"` sets `W = I` and
             targets the mean squared error of the coefficients themselves.
             `"prediction"` sets `W = X'X` and targets fitted values.
-            `"regressor"` targets the attenuation of a coefficient *on* the
-            constructed share, which depends on the exposure orthogonal to the
-            controls rather than aligned with them. Ignored when `contrast` is
+            `"regressor"` targets the expected extra variation in the slope
+            denominator under independent sampling. Minimizing this variation
+            need not minimize slope error. Ignored when `contrast` is
             given.
         contrast: Optional `(p, r)` matrix `L` targeting only `L'B`, giving
             `W = L L'` and `b_j = ||L' h_j||^2 (a_j' a_j)`. Use it when a
