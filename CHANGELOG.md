@@ -14,12 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   4,398,822 page visits, not 6,236,834. People, domains and labels are the same. At a budget of
   250 labels, influence sampling has 11.1% of the error of uniform sampling
   (previously 11.3%).
+- Age groups in the browsing extract use the age reached in 2022, the year the
+  data were collected, instead of 2023.
 
 ### Changed
 
 - The benchmark labels 34,512 domains, up from 34,078, because 434 more
   Blacklight scans were recovered. Labeled domains now cover 79.0% of visits.
-  At a budget of 250 labels, influence sampling has 10.4% of the error of
+  At a budget of 250 labels, influence sampling has 10.3% of the error of
   uniform sampling.
 
 ## [4.1.1] - 2026-12-26

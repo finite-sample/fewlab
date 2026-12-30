@@ -36,8 +36,8 @@ a standard error you can report.
 
 On a browsing panel with 34,512 labeled domains, we treated the regression
 using all labels as the target. With a budget of 250 labels on average,
-influence sampling had 10.4% of the root mean squared error of uniform
-sampling. At 2,000 labels the error was about 11% of the size of the
+influence sampling had 10.3% of the root mean squared error of uniform
+sampling. At 2,000 labels the error was about 10% of the size of the
 full coefficient vector.
 
 The [benchmark](https://finite-sample.github.io/fewlab/EVALUATION_RESULTS.html)
@@ -214,7 +214,7 @@ probabilities that uncertainty is `1 − ‖μⱼ‖²`, known without labels.
 ## Buying bias on purpose
 
 Shrinking the weights trades bias for variance, and at small budgets it wins: on
-the benchmark, shrinking cuts mean squared error by 46% at 250 labels. Pass
+the benchmark, shrinking cuts mean squared error by 44% at 250 labels. Pass
 `alpha` to `estimate` and it reports the worst case bias alongside the variance,
 so the trade is priced rather than assumed. The default is `alpha=1`, which is
 unbiased.
