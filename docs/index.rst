@@ -28,9 +28,9 @@ merchants, products, surnames. You want to regress something about the column on
 features of the row, but finding out what the column *is* costs money, and you
 cannot afford all of them.
 
-On a panel with 34,078 labeled domains, we compared repeated samples against
+On a panel with 34,512 labeled domains, we compared repeated samples against
 the regression using all labels. With a budget of 250 labels on average,
-influence sampling had 11.1% of the root mean squared error of uniform sampling.
+influence sampling had 10.4% of the root mean squared error of uniform sampling.
 
 .. toctree::
    :maxdepth: 2

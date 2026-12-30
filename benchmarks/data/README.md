@@ -9,29 +9,30 @@ trust.
 YouGov fielded a browsing panel metered by RealityMine in June 2022, matched to
 US population margins. 1,134 panelists with usable browsing and profile data
 contributed 4,398,822 page visits across 64,074 registered domains. Each domain was
-scanned by Blacklight (The Markup) for seven tracking measures; 34,078 scans
-succeeded, covering 53.19% of domains and 76.10% of visits.
+scanned by Blacklight (The Markup) for seven tracking measures; 34,512 scans
+succeeded, covering 53.86% of domains and 79.05% of visits.
 
 A visit is one page in the RealityMine web export. The desktop and mobile
 exports are not added to it, because their rows summarize sessions of those same
 pages.
 
-The scans are the version in `private_blacklight` at commit `d5264b99`.
+The scans are the version in `private_blacklight` at commit `5e78bcf6`, which
+includes 434 scans recovered after the first version of this extract.
 
 Source data: Harvard Dataverse `doi:10.7910/DVN/VIV4TS` (panel) and
 `doi:10.7910/DVN/3N7TDZ` (Blacklight scans).
 
 ## What this extract is
 
-The evaluation frame is the 34,078 domains whose label is *known*, because a
+The evaluation frame is the 34,512 domains whose label is *known*, because a
 benchmark needs a truth to measure against. On that frame the complete-label
 coefficient `B = (X'X)^-1 X' V A` is computable exactly, so every design is
 scored against the same fixed target.
 
 | file | rows | contents |
 |---|---|---|
-| `visits.csv.gz` | 103,853 | `user, entity, visits, duration` |
-| `labels.csv.gz` | 34,078 | `entity` plus the seven Blacklight measures |
+| `visits.csv.gz` | 110,634 | `user, entity, visits, duration` |
+| `labels.csv.gz` | 34,512 | `entity` plus the seven Blacklight measures |
 | `features.csv.gz` | 1,132 | demographic design matrix, one row per user |
 
 `user` and `entity` are salted SHA-256 digests; no domain name or panelist

@@ -1,6 +1,6 @@
 """Score label-acquisition designs against a known finite-population truth.
 
-The evaluation frame is the 34,078 YouGov-panel domains whose Blacklight scan
+The evaluation frame is the 34,512 YouGov-panel domains whose Blacklight scan
 succeeded. Because their labels are known, the complete-label coefficient
 
     B = (X'X)^-1 X' V A

@@ -1,7 +1,7 @@
 # Evaluation
 
 At an average budget of 250 labels, sampling in proportion to influence
-reduces root mean squared error by a factor of about nine relative to uniform
+reduces root mean squared error by a factor of about ten relative to uniform
 sampling. The size of the gain varies with the budget.
 
 The full results, with the tables and the figure, are in the manuscript under
