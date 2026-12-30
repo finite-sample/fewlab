@@ -8,9 +8,15 @@ trust.
 
 YouGov fielded a browsing panel metered by RealityMine in June 2022, matched to
 US population margins. 1,134 panelists with usable browsing and profile data
-contributed 6,236,834 visits across 64,074 registered domains. Each domain was
+contributed 4,398,822 page visits across 64,074 registered domains. Each domain was
 scanned by Blacklight (The Markup) for seven tracking measures; 34,078 scans
-succeeded, covering 53.19% of domains and 76.43% of visits.
+succeeded, covering 53.19% of domains and 76.10% of visits.
+
+A visit is one page in the RealityMine web export. The desktop and mobile
+exports are not added to it, because their rows summarize sessions of those same
+pages.
+
+The scans are the version in `private_blacklight` at commit `d5264b99`.
 
 Source data: Harvard Dataverse `doi:10.7910/DVN/VIV4TS` (panel) and
 `doi:10.7910/DVN/3N7TDZ` (Blacklight scans).
