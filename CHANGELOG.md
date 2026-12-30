@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The browsing extract counted most pages twice, because it added session
+  summaries to the web export that already lists the pages. It now holds
+  4,398,822 page visits, not 6,236,834. People, domains and labels are the same. At a budget of
+  250 labels, influence sampling has 11.1% of the error of uniform sampling
+  (previously 11.3%).
+
 ## [4.1.1] - 2026-12-26
 
 ### Fixed

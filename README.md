@@ -36,8 +36,8 @@ a standard error you can report.
 
 On a browsing panel with 34,078 labeled domains, we treated the regression
 using all labels as the target. With a budget of 250 labels on average,
-influence sampling had 11.3% of the root mean squared error of uniform
-sampling. At 2,000 labels the error was about 11% of the size of the
+influence sampling had 11.1% of the root mean squared error of uniform
+sampling. At 2,000 labels the error was about 10% of the size of the
 full coefficient vector.
 
 The [benchmark](https://finite-sample.github.io/fewlab/EVALUATION_RESULTS.html)
