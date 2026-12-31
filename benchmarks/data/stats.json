@@ -1,10 +1,10 @@
 {
   "panel_users": 1134,
   "panel_domains": 64074,
-  "panel_visits": 6236834,
+  "panel_visits": 4398822,
   "labeled_domains": 34078,
   "label_coverage_domains": 0.5319,
-  "labeled_visit_share": 0.7643,
+  "labeled_visit_share": 0.761,
   "eval_users": 1132,
   "eval_domains": 34078,
   "eval_rows": 103853,
