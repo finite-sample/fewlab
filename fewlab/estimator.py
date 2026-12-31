@@ -188,7 +188,9 @@ class Estimate:
         total_se: Design and model components combined in quadrature, or None.
         fitted: `(n, q)` estimated unit-level shares `Yhat`.
         design_cov: Full `(pq, pq)` design covariance of `vec(B)`.
-        bias_bound: Worst-case Frobenius norm of the bias, zero when unshrunk.
+        bias_bound: Upper bound on the Frobenius norm of the bias, zero when
+            unshrunk. It assumes that unlabeled entities have label vectors of
+            norm at most one, or proxy residuals of norm at most sqrt(2).
         bias_estimate: With a proxy and full support, the change from the
             unshrunk estimate on this draw. Its expectation is the bias of
             the adjusted estimate. None when no comparison is available.
@@ -816,7 +818,7 @@ def _bias_terms(
         features: Feature names.
 
     Returns:
-        The worst-case Frobenius norm of the bias, and a proxy-based point
+        A bound on the Frobenius norm of the bias, and a proxy-based point
         estimate of it when a proxy is available.
     """
     gap = 1.0 - alpha_all

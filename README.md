@@ -215,13 +215,16 @@ probabilities that uncertainty is `1 − ‖μⱼ‖²`, known without labels.
 
 Shrinking the weights trades bias for variance, and at small budgets it wins: on
 the benchmark, shrinking cuts mean squared error by 44% at 250 labels. Pass
-`alpha` to `estimate` and it reports the worst case bias alongside the variance,
-so the trade is priced rather than assumed. The default is `alpha=1`, which is
-unbiased.
+`alpha` to `estimate` and it reports a bound on the bias alongside the variance,
+so the trade is priced rather than assumed. The bound assumes that no unlabeled
+entity's label vector is longer than one, as with one-hot classes. For counts,
+divide the labels by an upper bound on that length first. The default is
+`alpha=1`, which is unbiased.
 
-Setting `alpha=0` is what zero-filling unlabeled entities amounts to. On the
-benchmark its bias runs from 14% to 53% of the coefficient's own size, and it is
-never the best point on the frontier.
+Setting `alpha=design.probabilities` gives every labeled entity weight one, which
+is what zero-filling the unlabeled amounts to. On the benchmark its bias runs from
+12% to 54% of the coefficient's own size, and it is never the best point on the
+frontier.
 
 ## Checking that a design can help you at all
 

@@ -48,7 +48,9 @@ given the underlying visit file is already public.
 
 ## Regenerating it
 
-    python benchmarks/build_yg_extract.py --source ../private_blacklight --out benchmarks/data
+With `data/blacklight_domain.csv` in `private_blacklight` at the commit above:
+
+    uv run --with pyarrow python benchmarks/build_yg_extract.py --source ../private_blacklight --out benchmarks/data
 
 ## Running the benchmark
 
