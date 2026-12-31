@@ -198,13 +198,16 @@ approximation after a cube draw. The cube approximation is not design-unbiased
 in general. A variance ceiling is not a confidence-interval coverage guarantee.
 
 The finite-frame estimand conditions on the observed rows. Its design standard
-error has only the label-sampling component above. If the rows are viewed as a
-sample from a larger population under a homoskedastic regression model, there
-is a second component the labeling budget cannot touch:
+error has only the label-sampling component above. For a scalar outcome
+under independent item sampling,
+write :math:`D_p` for the conditional design covariance. Under a row model
+with mean :math:`X\beta` and error covariance :math:`\sigma^2 I`, the law
+of total variance gives
 
 .. math::
-   \operatorname{Var}(\widehat\beta)
-   = \sigma^2 (X^\top X)^{-1} + \sum_j \frac{1-\pi_j}{\pi_j} b_j.
+   D_p = \sum_j \frac{1-\pi_j}{\pi_j} a_j^2 h_j h_j^\top, \qquad
+   \operatorname{Var}(\widehat\beta \mid X)
+   = \sigma^2 (X^\top X)^{-1} + \mathbb E[D_p \mid X].
 
 Request this optional calculation with ``study.estimate(..., row_model_se=True)``.
 Their ratio can guide a budget decision under that row-level model.

@@ -15,10 +15,9 @@ heteroskedastic across units. A unit whose activity concentrates on the
 certainty core carries almost no design noise; a unit spread across obscure
 entities carries a great deal. GLS exploits exactly that.
 
-What makes it unusually safe here is that `Var(u)` is not estimated from
-residuals. The design chose `pi`, so up to the labels the covariance is known,
-which removes the usual objection that GLS collapses when the weight matrix is
-poorly estimated.
+The design fixes the inclusion probabilities, but the covariance also
+depends on the labels. The implementation estimates it from the same draws
+that construct the outcome, so the GLS weights are themselves uncertain.
 """
 
 from dataclasses import dataclass, field

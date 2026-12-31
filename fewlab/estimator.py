@@ -374,11 +374,7 @@ def _design_covariance(
 
     Both corrections are the same construction with different degrees of freedom
     removed, and each squared residual is inflated by its own leverage rather
-    than by a shared scalar. A scalar factor such as `k/(k-q)` is the right
-    correction only when the residuals are homoskedastic; the inclusion
-    probabilities here span orders of magnitude, so leverage does too, and on a
-    realistic design the scalar version understates the variance by about a
-    fifth while the leverage version is accurate to within Monte Carlo error.
+    than by a shared scalar. Both are approximations under dependent sampling.
 
     Args:
         contributions: `(K, pq)` rows holding `vec(h_j d_j') / pi_j`.

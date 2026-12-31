@@ -54,7 +54,7 @@ def diagnostics(
 ) -> dict:
     """Measure why intervals from a poor design fail to cover.
 
-    The variance estimator is unbiased under every design here, so a coverage
+    Under independent draws the Poisson variance estimator is unbiased, so a coverage
     shortfall has to come from somewhere else. This computes the two candidates:
     the skewness of the estimator, which breaks the normal approximation, and
     the relative dispersion of the variance estimate itself, which makes any one
@@ -99,7 +99,9 @@ def diagnostics(
     # percent, which is larger than the effect being measured.
     for _ in range(CUBE_REPS):
         s = study.draw(design, random_state=rng, fixed_size=True)
-        e = fewlab.estimate(study.influence, s, labels.loc[s.items])
+        # Measure the Poisson approximation under dependence, even though
+        # the default on cube samples is the balanced residual estimator.
+        e = fewlab.estimate(study.influence, s, labels.loc[s.items], variance="poisson")
         vals.append(e.coefficients.to_numpy().ravel())
         ses.append(e.design_se.to_numpy().ravel())
     vals, ses = np.array(vals), np.array(ses)
@@ -401,12 +403,6 @@ def main() -> None:
         "FrontierReps": str(min(args.reps, 200)),
         "HeadlineBudget": "250",
         "BudgetShareAtTwoThousand": f"{100 * 2000 / stats['labeled_domains']:.0f}",
-        # Reproducing the published coefficients needs the full panel, including
-        # the domains whose scan failed, which the hashed extract deliberately
-        # does not contain. Source: scripts/implications/config.py in the
-        # Blacklight repository, TABLE5_BENCHMARKS and GATE_TOLERANCE.
-        "ReproMaxDiff": "0.004",
-        "ReproTolerance": "0.02",
     }
 
     _write_macros(args.out / "macros.tex", macros)
