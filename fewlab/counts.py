@@ -1,7 +1,7 @@
 """A count matrix that stays sparse, because real usage data is.
 
-A browsing panel is the motivating case and it sets the shape: 1,134 users by
-34,078 domains, 0.27% of cells non-zero. Dense, that is 309 MB of mostly zeros;
+A browsing panel is the motivating case and it sets the shape: 1,132 users by
+34,512 domains, 0.28% of cells non-zero. Dense, that is 313 MB of mostly zeros;
 as triples it is a few megabytes. Panels arrive in long form anyway -- one row
 per user-entity pair -- so this holds them that way and implements only the four
 operations the rest of the package needs.

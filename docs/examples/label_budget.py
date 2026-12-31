@@ -37,9 +37,9 @@ def _(mo):
 
     ## The data
 
-    1,132 US panelists metered for June 2022 and 34,078 domains whose
+    1,132 US panelists metered for June 2022 and 34,512 domains whose
     Blacklight tracking scan succeeded. Identifiers are salted hashes; no
-    domain name or panelist is recoverable. The matrix is 0.27% dense, so it
+    domain name or panelist is recoverable. The matrix is 0.28% dense, so it
     arrives in long format and stays that way.
     """)
     return
@@ -216,7 +216,7 @@ def _(mo):
     ## Check it against the truth
 
     Because every label in this frame is known, the coefficient you would get
-    by labeling all 34,078 sites is computable exactly. Nothing else in this
+    by labeling all 34,512 sites is computable exactly. Nothing else in this
     notebook uses it. `z` is how many standard errors each estimate sits from
     the truth; values scattered around zero are what an unbiased estimator
     with an honest standard error looks like.

@@ -1,11 +1,16 @@
 """Build a hashed, redistributable extract of the YouGov Pulse browsing panel.
 
 The panel is 1,134 US adults metered for June 2022 (YouGov Pulse / RealityMine),
-6.2M visits across 64,074 registered domains. Each domain was scanned by
-Blacklight for seven tracking measures; 34,078 scans succeeded. That scan is the
+4.4M page views across 64,074 registered domains. Each domain was scanned by
+Blacklight for seven tracking measures; 34,512 scans succeeded. That scan is the
 expensive label this package exists to allocate, and the published analysis
 regresses per-user tracker exposure -- which is exactly `Y = V A`, a visit-share
 weighted average of domain labels -- on demographics.
+
+A visit is one row of the RealityMine web export, which records every page. The
+separate desktop and mobile exports are left out: each of their rows summarizes
+a session whose pages the web export already lists, so adding them would count
+the same browsing twice.
 
 This script reads the private source repository and writes an extract in which
 every user id and every domain name is replaced by a salted hash. Nothing here
@@ -40,6 +45,26 @@ def _hash(value: object, prefix: str) -> str:
     return f"{prefix}{digest}"
 
 
+def count_visits(web_export: Path) -> pd.DataFrame:
+    """Count pages and sum seconds for each panelist and registered domain.
+
+    Args:
+        web_export: RealityMine web export, one row per page.
+
+    Returns:
+        One row per panelist and domain. Pages with no recorded domain are left
+        out because they cannot be labeled.
+    """
+    pages = pd.read_parquet(
+        web_export, columns=["caseid", "private_domain", "page_duration"]
+    )
+    pages = pages[pages["private_domain"].fillna("").ne("")]
+    return pages.groupby(["caseid", "private_domain"], as_index=False).agg(
+        visits=("page_duration", "size"),
+        duration=("page_duration", "sum"),
+    )
+
+
 def build_features(profile: pd.DataFrame) -> pd.DataFrame:
     """Reproduce the published demographic design matrix.
 
@@ -70,9 +95,10 @@ def build_features(profile: pd.DataFrame) -> pd.DataFrame:
             6: "Postgrad",
         }
     )
+    # Birth years, grouped by the age reached in 2022, the year of observation.
     age = pd.cut(
         p["birthyr"],
-        bins=[1929, 1958, 1973, 1988, 1998, 2003],
+        bins=[1929, 1957, 1972, 1987, 1997, 2003],
         labels=["65+", "50-64", "35-49", "25-34", "<25"],
     )
     frame = pd.DataFrame(
@@ -94,7 +120,7 @@ def main() -> None:
     src, out = args.source, args.out
     out.mkdir(parents=True, exist_ok=True)
 
-    visits = pd.read_csv(src / "data/yg/yg_ind_domain.csv")
+    visits = count_visits(src / "data/yg/realityMine_web_2022-06-01_2022-06-30.parquet")
     bl = pd.read_csv(src / "data/blacklight_domain.csv")
     profile = pd.read_csv(src / "data/yg/profile.csv")
 
@@ -148,7 +174,7 @@ def main() -> None:
         out / "labels.csv.gz", index=False, compression="gzip"
     )
     X_out.to_csv(out / "features.csv.gz", compression="gzip")
-    (out / "stats.json").write_text(json.dumps(stats, indent=2))
+    (out / "stats.json").write_text(json.dumps(stats, indent=2) + "\n")
     print(json.dumps(stats, indent=2))
 
 

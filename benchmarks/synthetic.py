@@ -77,7 +77,7 @@ def covariate_experiment(reps: int = 300, budget: int = 60, seed: int = 77) -> d
 
     outcome_score = study.scores(loss="coefficient")
     regressor_score = study.scores(loss="regressor")
-    rho = float(outcome_score.corr(regressor_score, method="spearman"))
+    rho = float(outcome_score.rank().corr(regressor_score.rank()))
     gain = 1 - np.sqrt(((naive - TRUE_GAMMA) ** 2).mean()) / np.sqrt(
         ((outcome_design - TRUE_GAMMA) ** 2).mean()
     )
@@ -189,8 +189,8 @@ def variance_comparison(reps: int = 1200, budget: int = 45, seed: int = 31) -> d
 def bootstrap_comparison(reps: int = 500, budget: int = 45, seed: int = 31) -> dict:
     """Compare normal and bootstrap intervals under a good and a bad design.
 
-    Three bootstrap variants, all calibrated to reproduce the design variance
-    exactly, against the plain normal approximation. The point of the exercise
+    The multiplier perturbations match the estimated Poisson variance
+    conditional on the sample before studentization. The point of the exercise
     is negative: under a badly allocated sample every one of them is worse,
     because they all condition on a sample that may not contain the items that
     matter.

@@ -1,8 +1,8 @@
 # Evaluation
 
-Probability sampling proportional to influence recovers the complete-label
-regression coefficients about nine times more accurately than spending the same
-budget at random, and the gap holds at every budget tested.
+At an average budget of 250 labels, sampling in proportion to influence
+reduces root mean squared error by a factor of about ten relative to uniform
+sampling. The size of the gain varies with the budget.
 
 The full results, with the tables and the figure, are in the manuscript under
 `ms/`. This page describes what the benchmark measures and how to re-run it,
@@ -23,11 +23,11 @@ B = (X'X)⁻¹X'VA
 is therefore computable exactly, and each design is scored against that same
 fixed target rather than against an estimate of one.
 
-The outcome `Y = VA` is the published per-user tracker exposure rate, and the
-regression is the published specification: exposure on gender, race, education
-and age group. Running that regression on every label reproduces the four
-coefficients the source manuscript reports, well inside its own replication
-tolerance, which is how we know the pipeline computes the same quantity.
+For each panelist, the denominator is the number of visits to domains whose
+scans succeeded. We average the two tracking counts over those visits and
+regress each average on gender, race, education and age group. Visits to
+domains whose scans failed are absent from the extract, so it cannot check
+agreement with the full-panel coefficients.
 
 Each row of the results is many independent Poisson draws from the same finite
 population, so the spread is design variance and nothing else.

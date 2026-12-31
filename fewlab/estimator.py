@@ -188,7 +188,10 @@ class Estimate:
         total_se: Design and model components combined in quadrature, or None.
         fitted: `(n, q)` estimated unit-level shares `Yhat`.
         design_cov: Full `(pq, pq)` design covariance of `vec(B)`.
-        bias_bound: Worst-case Frobenius norm of the bias, zero when unshrunk.
+        bias_bound: Upper bound on the Frobenius norm of the bias, zero when
+            unshrunk. It assumes shrinkage factors for the whole frame, fixed
+            before sampling, and unlabeled entities with label vectors of norm
+            at most one, or proxy residuals of norm at most sqrt(2).
         bias_estimate: With a proxy and full support, the change from the
             unshrunk estimate on this draw. Its expectation is the bias of
             the adjusted estimate. None when no comparison is available.
@@ -374,11 +377,7 @@ def _design_covariance(
 
     Both corrections are the same construction with different degrees of freedom
     removed, and each squared residual is inflated by its own leverage rather
-    than by a shared scalar. A scalar factor such as `k/(k-q)` is the right
-    correction only when the residuals are homoskedastic; the inclusion
-    probabilities here span orders of magnitude, so leverage does too, and on a
-    realistic design the scalar version understates the variance by about a
-    fifth while the leverage version is accurate to within Monte Carlo error.
+    than by a shared scalar. Both are approximations under dependent sampling.
 
     Args:
         contributions: `(K, pq)` rows holding `vec(h_j d_j') / pi_j`.
@@ -820,7 +819,7 @@ def _bias_terms(
         features: Feature names.
 
     Returns:
-        The worst-case Frobenius norm of the bias, and a proxy-based point
+        A bound on the Frobenius norm of the bias, and a proxy-based point
         estimate of it when a proxy is available.
     """
     gap = 1.0 - alpha_all
