@@ -216,13 +216,15 @@ probabilities that uncertainty is `1 − ‖μⱼ‖²`, known without labels.
 Shrinking the weights trades bias for variance, and at small budgets it wins: on
 the benchmark, shrinking cuts mean squared error by 44% at 250 labels. Pass
 `alpha` to `estimate` and it reports a bound on the bias alongside the variance,
-so the trade is priced rather than assumed. The bound assumes that no unlabeled
-entity's label vector is longer than one, as with one-hot classes. For counts,
-divide the labels by an upper bound on that length first. The default is
+so the trade is priced rather than assumed. The bound needs shrinkage factors for
+the whole frame that were fixed before sampling. Without a proxy, it also assumes
+that no unlabeled entity's label vector is longer than one, as with one-hot
+classes; for counts, divide the labels by an upper bound on that length first.
+With a proxy, the limit is √2 on the length of the proxy's error. The default is
 `alpha=1`, which is unbiased.
 
-Setting `alpha=design.probabilities` gives every labeled entity weight one, which
-is what zero-filling the unlabeled amounts to. On the benchmark its bias runs from
+Without a proxy, `alpha=design.probabilities` gives every labeled entity weight
+one, which is what zero-filling the unlabeled amounts to. On the benchmark its bias runs from
 12% to 54% of the coefficient's own size, and it is never the best point on the
 frontier.
 
