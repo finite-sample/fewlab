@@ -30,7 +30,7 @@ cannot afford all of them.
 
 On a panel with 34,512 labeled domains, we compared repeated samples against
 the regression using all labels. With a budget of 250 labels on average,
-influence sampling had 10.4% of the root mean squared error of uniform sampling.
+influence sampling had 10.3% of the root mean squared error of uniform sampling.
 
 .. toctree::
    :maxdepth: 2

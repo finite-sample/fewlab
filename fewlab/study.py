@@ -205,7 +205,7 @@ class Study:
 
         This is the natural entry point for a real panel, which arrives as one
         row per unit-entity pair rather than as a dense matrix. A browsing panel
-        of 1,134 users by 34,512 domains is 0.28% dense: 313 MB dense, a couple
+        of 1,132 users by 34,512 domains is 0.28% dense: 313 MB dense, a couple
         of megabytes as triples.
 
         Args:

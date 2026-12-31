@@ -9,18 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The browsing extract counted most pages twice, because it added session
-  summaries to the web export that already lists the pages. It now holds
-  4,398,822 page visits, not 6,236,834. People, domains and labels are the same. At a budget of
-  250 labels, influence sampling has 11.1% of the error of uniform sampling
-  (previously 11.3%).
+- The browsing extract added 1,838,012 session summaries to the 4,398,822 page
+  visits they summarize. It now holds the page visits alone.
+- Age groups in the browsing extract use the age reached in 2022, the year the
+  data were collected, instead of 2023.
+- The README and `Estimate.bias_bound` say that the bound assumes unlabeled
+  entities have label vectors no longer than one. It can be too small for counts.
 
 ### Changed
 
 - The benchmark labels 34,512 domains, up from 34,078, because 434 more
   Blacklight scans were recovered. Labeled domains now cover 79.0% of visits.
-  At a budget of 250 labels, influence sampling has 10.4% of the error of
-  uniform sampling.
+- With these data changes, influence sampling at a budget of 250 labels has 10.3%
+  of the error of uniform sampling (previously 11.3%).
 
 ## [4.1.1] - 2026-12-26
 

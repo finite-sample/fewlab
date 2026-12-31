@@ -95,9 +95,10 @@ def build_features(profile: pd.DataFrame) -> pd.DataFrame:
             6: "Postgrad",
         }
     )
+    # Birth years, grouped by the age reached in 2022, the year of observation.
     age = pd.cut(
         p["birthyr"],
-        bins=[1929, 1958, 1973, 1988, 1998, 2003],
+        bins=[1929, 1957, 1972, 1987, 1997, 2003],
         labels=["65+", "50-64", "35-49", "25-34", "<25"],
     )
     frame = pd.DataFrame(
