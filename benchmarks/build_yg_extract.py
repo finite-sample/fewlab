@@ -2,7 +2,7 @@
 
 The panel is 1,134 US adults metered for June 2022 (YouGov Pulse / RealityMine),
 4.4M page views across 64,074 registered domains. Each domain was scanned by
-Blacklight for seven tracking measures; 34,078 scans succeeded. That scan is the
+Blacklight for seven tracking measures; 34,512 scans succeeded. That scan is the
 expensive label this package exists to allocate, and the published analysis
 regresses per-user tracker exposure -- which is exactly `Y = V A`, a visit-share
 weighted average of domain labels -- on demographics.
