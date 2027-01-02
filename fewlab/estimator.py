@@ -21,15 +21,12 @@ import json
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from .counts import CountMatrix, as_counts
-
-if TYPE_CHECKING:
-    from .influence import Influence
+from .influence import Influence  # noqa: TC001
 
 
 @dataclass(frozen=True, slots=True)

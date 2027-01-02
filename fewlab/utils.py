@@ -1,13 +1,9 @@
 """Small shared helpers."""
 
-from typing import TYPE_CHECKING
+from collections.abc import Sequence  # noqa: TC003
 
 import numpy as np
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
-
-    import pandas as pd
+import pandas as pd  # noqa: TC002
 
 
 def _get_random_generator(
