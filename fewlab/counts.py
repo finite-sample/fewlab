@@ -98,7 +98,7 @@ class CountMatrix:
         entity: str,
         count: str,
         entities: pd.Index | None = None,
-    ) -> "CountMatrix":
+    ) -> CountMatrix:
         """Build from long data, summing repeated unit-entity pairs.
 
         Args:
@@ -133,7 +133,7 @@ class CountMatrix:
         return cls(rows=rows, cols=cols, values=values, index=index, columns=columns)
 
     @classmethod
-    def from_dense(cls, frame: pd.DataFrame) -> "CountMatrix":
+    def from_dense(cls, frame: pd.DataFrame) -> CountMatrix:
         """Build from a dense DataFrame.
 
         Args:
@@ -214,7 +214,7 @@ class CountMatrix:
         out[self.rows[take], lookup[self.cols[take]]] = self.values[take]
         return out
 
-    def select_rows(self, keep: np.ndarray) -> "CountMatrix":
+    def select_rows(self, keep: np.ndarray) -> CountMatrix:
         """Drop units.
 
         Args:
@@ -235,7 +235,7 @@ class CountMatrix:
         )
 
 
-def as_counts(counts: "pd.DataFrame | CountMatrix") -> CountMatrix:
+def as_counts(counts: pd.DataFrame | CountMatrix) -> CountMatrix:
     """Accept either representation.
 
     Args:

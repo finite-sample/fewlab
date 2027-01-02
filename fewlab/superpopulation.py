@@ -21,13 +21,16 @@ that construct the outcome, so the GLS weights are themselves uncertain.
 """
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
-from .counts import CountMatrix
 from .estimator import LabelSample, _as_frame, _share_inputs
-from .influence import Influence
+
+if TYPE_CHECKING:
+    from .counts import CountMatrix
+    from .influence import Influence
 
 
 @dataclass(frozen=True, slots=True)

@@ -5,8 +5,8 @@ per-row variance ceiling and minimizes the expected number of labels.
 """
 
 import warnings
-from collections.abc import Callable
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -23,6 +23,9 @@ from .validation import (
     ValidationError,
     validate_counts_matrix,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 @dataclass(frozen=True, slots=True)

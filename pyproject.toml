@@ -5,7 +5,7 @@ description = "Choose which items to pay to label so a regression on usage data 
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 authors = [{ name = "Gaurav Sood" }]
 keywords = [
     "survey sampling",
@@ -19,14 +19,14 @@ classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Science/Research",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Scientific/Engineering :: Mathematics",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
   "numpy>=2.4.6",
-  "pandas>=2.2.3",
+  "pandas>=2.3.3",
 ]
 
 [project.urls]
@@ -73,7 +73,7 @@ docs = [
 
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py314"
 
 [tool.ruff.lint]
 external = ["DOC"]
