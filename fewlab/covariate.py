@@ -17,17 +17,13 @@ the denominator. This does not guarantee an unbiased slope.
 """
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
 
 import numpy as np
+import pandas as pd  # noqa: TC002
 
+from .counts import CountMatrix  # noqa: TC001
 from .estimator import LabelSample, _as_frame, _share_inputs
-
-if TYPE_CHECKING:
-    import pandas as pd
-
-    from .counts import CountMatrix
-    from .influence import Influence
+from .influence import Influence  # noqa: TC001
 
 
 @dataclass(frozen=True, slots=True)

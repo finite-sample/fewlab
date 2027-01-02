@@ -67,7 +67,7 @@ Installation
 
    pip install fewlab
 
-Requires Python 3.13 or later, NumPy 2.4.6 or later, and pandas 2.2.3 or later.
+Requires Python 3.14 or later, NumPy 2.4.6 or later, and pandas 2.3.3 or later.
 
 Evidence
 --------

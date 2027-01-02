@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.2.0] - 2027-01-02
+
+- Require Python 3.14 or later and pandas 2.3.3 or later. Python 3.13 users
+  can stay on 4.1.1.
+
 ### Fixed
 
 - The browsing extract added 1,838,012 session summaries to the 4,398,822 page
