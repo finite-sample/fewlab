@@ -21,12 +21,15 @@ import json
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
 
 from .counts import CountMatrix, as_counts
-from .influence import Influence
+
+if TYPE_CHECKING:
+    from .influence import Influence
 
 
 @dataclass(frozen=True, slots=True)
@@ -119,7 +122,7 @@ class LabelSample:
         Path(path).write_text(payload + "\n", encoding="utf-8")
 
     @classmethod
-    def load(cls, path: str | Path) -> "LabelSample":
+    def load(cls, path: str | Path) -> LabelSample:
         """Load a saved draw manifest.
 
         Args:

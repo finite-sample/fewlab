@@ -200,7 +200,7 @@ class Study:
         count: str,
         entities: pd.Index | None = None,
         **kwargs: object,
-    ) -> "Study":
+    ) -> Study:
         """Build a study from long-format usage data.
 
         This is the natural entry point for a real panel, which arrives as one

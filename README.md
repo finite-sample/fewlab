@@ -242,7 +242,7 @@ floor of roughly `1/√(typical count)` rather than a fixed cutoff.
 pip install fewlab
 ```
 
-Requires Python 3.13 or later, NumPy 2.4.6 or later, and pandas 2.2.3 or later.
+Requires Python 3.14 or later, NumPy 2.4.6 or later, and pandas 2.3.3 or later.
 For sparse logs, `Study.from_long` sums repeated counts for each unit and entity.
 
 To install development tools and documentation dependencies from a checkout,
